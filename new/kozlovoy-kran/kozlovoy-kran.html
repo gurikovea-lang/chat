@@ -1,0 +1,1579 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Осмотр козлового крана</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #1e293b; font: 14px/1.4 system-ui, sans-serif; }
+main { --frame-limit: min(560px, var(--panel-height, 75svh)); width: 100%; max-width: 720px; margin: auto; padding: 6px; display: flex; flex-direction: column; max-height: var(--frame-limit); }
+section { min-width: 0; border: 1px solid #d9e8f6; border-radius: 12px; padding: 12px; }
+h1, h2, p { margin: 0 0 8px; }
+h1 { color: #123b66; font-size: 19px; line-height: 1.25; }
+h2 { font-size: 17px; line-height: 1.3; }
+img { display: block; max-width: 100%; height: auto; }
+button, select, .download { font: inherit; }
+button, .download { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 11px; background: white; color: #1e293b; cursor: pointer; font-size: 13px; }
+.primary, .download { background: #16558a; border-color: #16558a; color: white; text-decoration: none; }
+:focus-visible { outline: 3px solid #16558a; outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; }
+#intro { flex: 0 1 auto; min-height: 0; height: auto; max-height: calc(var(--frame-limit) - 12px); display: flex; flex-direction: column; gap: 0; overflow: auto; }
+#intro h1 { flex: none; }
+#intro > p:not(.point) { flex: none; font-size: 13px; }
+.scene-note { color: #315a80; font-size: 12px !important; }
+.scene-space { display: flex; flex: none; width: min(100%, 440px, calc((var(--frame-limit) - 200px) * 1.3333)); aspect-ratio: 4 / 3; margin: 0 auto; align-items: center; justify-content: center; overflow: hidden; }
+.scene { position: relative; flex: none; aspect-ratio: 4 / 3; max-width: 100%; margin: 0; }
+.scene img { width: 100%; height: 100%; border-radius: 7px; }
+
+
+    .pin {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      transform: translate(-50%, -50%);
+      width: min(44px, 11%);
+      height: min(44px, 12.5%);
+      padding: 0;
+      min-height: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .pin::before, .pin::after, .pin .wave {
+      position: absolute;
+      inset: 0;
+      width: 50%;
+      height: 50%;
+      margin: auto;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .pin::before {
+      content: "";
+      background: #268bd8;
+      opacity: .49;
+    }
+    .pin::after, .pin .wave {
+      content: "";
+      border: 1px solid #268bd8;
+      animation: marker-wave 2.8s ease-out infinite;
+    }
+    .pin .wave { animation-delay: -1.4s; }
+    @keyframes marker-wave {
+      from { transform: scale(.85); opacity: .72; }
+      to { transform: scale(2.1); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pin::after, .pin .wave { display: none; }
+    }
+.point, .feedback { padding: 7px 9px; border-radius: 7px; background: #edf5fc; font-size: 13px; }
+#point { flex: none; margin: 6px 0 0; max-height: 65px; overflow: auto; }
+#notice { margin-bottom: 6px; }
+#exercise { flex: 0 1 auto; min-height: 0; height: min(410px, calc(var(--frame-limit) - 68px)); overflow: hidden; padding: 0; display: flex; flex-direction: column; }
+#exercise[data-layout="visual"] { height: min(460px, calc(var(--frame-limit) - 68px)); }
+.task-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 11px 12px 0; flex: 1; }
+#answer-form { display: contents; }
+#exercise .actions { flex: none; margin: 0; padding: 8px 12px; border-top: 1px solid #edf3f8; background: white; }
+.step { font-size: 12px; color: #475569; margin-bottom: 4px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+.options { display: grid; gap: 6px; }
+.option { display: flex; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; }
+.option:has(input:checked) { border-color: #16558a; background: #edf7ff; }
+input { margin: 0; accent-color: #16558a; }
+.photos { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); align-items: start; justify-content: start; gap: 7px; }
+.option.photo { display: grid; grid-template-columns: auto 1fr; width: fit-content; max-width: 100%; gap: 5px; padding: 6px; }
+.option.photo img { grid-column: 1 / -1; width: auto; height: auto; max-width: 100%; max-height: 125px; object-fit: contain; border-radius: 4px; }
+.evidence { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 7px; margin-bottom: 8px; }
+.evidence img { flex: 0 1 auto; width: auto; height: auto; max-width: calc(50% - 4px); max-height: 155px; object-fit: contain; border: 1px solid #d9e8f6; border-radius: 7px; padding: 4px; }
+.evidence img:only-child { max-width: 100%; }
+.match { display: grid; grid-template-columns: minmax(65px, 130px) minmax(0, 1fr); align-items: center; gap: 9px; padding: 5px 0; }
+.match img { width: auto; height: auto; max-width: 100%; max-height: 84px; justify-self: start; border: 1px solid #d9e8f6; padding: 3px; border-radius: 6px; }
+.match select { width: 100%; min-width: 0; min-height: 40px; font-size: 13px; color: inherit; border: 1px solid #cbd5e1; border-radius: 6px; background: white; }
+.feedback { margin: 8px 0; scroll-margin: 8px; }
+.feedback strong, .feedback span { display: block; }
+.feedback strong { margin-bottom: 3px; }
+.feedback[data-result="correct"] { background: #ecf7ff; color: #143f6a; }
+.feedback[data-result="retry"] { background: #fff4ed; color: #7c2d12; }
+#result { min-height: 0; max-height: calc(var(--frame-limit) - 68px); overflow: auto; }
+[hidden] { display: none !important; }
+@media (max-width: 420px) {
+  section { padding: 10px; }
+  h1 { font-size: 17px; } h2 { font-size: 16px; }
+  .task-content { padding: 10px 10px 0; }
+  .option.photo img { max-height: 100px; }
+  .evidence img { max-height: 135px; }
+  .match { grid-template-columns: minmax(65px, 95px) minmax(0, 1fr); }
+
+
+}
+
+
+/* Keep the full source image visible, with the controls outside it. */
+main[data-view="intro"] { max-width: min(720px, calc((var(--panel-height, 75svh) - 132px) * 1.777778 + 12px)); }
+#intro { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 0; overflow: visible; aspect-ratio: auto; max-height: none; }
+.intro-header { position: static; padding: 0 0 8px; background: none; }
+#intro .intro-header h1 { margin-bottom: 4px; font-size: 18px; }
+.intro-header p { margin: 0; color: #315a80; font-size: 12px; line-height: 1.35; }
+#intro .scene-space { width: 100%; height: auto; margin: 0; aspect-ratio: 16 / 9; }
+#intro .scene { width: 100%; height: 100%; aspect-ratio: 16 / 9; }
+#intro .scene img { width: 100%; height: 100%; border-radius: 0; clip-path: none; border-radius: 24px; }
+
+
+#point { position: absolute; z-index: 4; width: max-content; max-width: min(220px, calc(100% - 16px)); max-height: none; overflow: visible; padding: 6px 8px; margin: 0; background: #fff; border: 1px solid #d8e4ef; border-radius: 7px; color: #183b5d; box-shadow: 0 3px 10px #1d3d5a20; font-size: 12px; line-height: 1.35; pointer-events: none; }
+#point strong { display: block; margin-bottom: 2px; }
+.pin { z-index: 3; }
+@media (max-width: 420px) {
+  #intro .intro-header h1 { font-size: 16px; }
+  .intro-header p { font-size: 11px; }
+  #point { max-width: min(185px, calc(100% - 12px)); font-size: 11px; }
+
+}
+#choices .option[data-answer="correct"], .match[data-answer="correct"] { border: 1px solid #21824b; background: #edf9f0; }
+#choices .option[data-answer="wrong"], .match[data-answer="wrong"] { border: 1px solid #c74343; background: #fff0f0; }
+#choices .option[data-answer="missed"], .match[data-answer="missed"] { border: 1px dashed #af7316; background: #fff8e8; }
+.match[data-answer] { padding: 5px; border-radius: 7px; }
+.answer-status { display: block; color: #166534; font-size: 11px; line-height: 1.3; font-weight: 600; }
+[data-answer="wrong"] .answer-status { color: #a52626; }
+[data-answer="missed"] .answer-status { color: #805712; }
+.option.photo .answer-status { grid-column: 1 / -1; }
+.match .answer-status { grid-column: 2; }
+.feedback[data-result="correct"] { background: #edf9f0; color: #166534; }
+.feedback[data-result="retry"] { background: #fff2f0; color: #9c2929; }
+.record-toast { position: fixed; z-index: 20; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 10px 16px; border: 1px solid #d9e1e8; border-radius: 9px; background: #f7f9fcf5; box-shadow: 0 4px 20px #1e293b24; color: #24435e; font-size: 13px; text-align: center; pointer-events: none; }
+#act-download { padding-top: 8px; }
+
+
+/* A single frame size is used throughout each inspection. */
+main:not([data-view="intro"]) { height: var(--frame-limit); }
+#exercise, #exercise[data-layout="visual"] { height: auto; flex: 1; min-height: 0; }
+.task-content { overflow: visible; scrollbar-gutter: auto; }
+.task-content:has(#evidence:not([hidden])) { display: grid; grid-template-columns: minmax(140px, .85fr) minmax(0, 1.65fr); gap: 0 12px; align-content: start; }
+.task-content > .step { grid-column: 1 / -1; grid-row: 1; }
+.task-content > h2 { grid-column: 1 / -1; grid-row: 2; }
+.task-content > #context { grid-column: 1 / -1; grid-row: 3; }
+.task-content > #evidence { grid-column: 1; grid-row: 4; }
+.task-content > #choices { grid-column: 2; grid-row: 4; }
+.evidence { display: flex; align-items: start; flex-wrap: wrap; gap: 6px; }
+.photo-view { display: flex; flex-direction: column; align-items: center; gap: 3px; width: fit-content; max-width: 100%; min-height: 0; padding: 3px; border: 1px solid #d9e8f6; border-radius: 6px; background: #fff; color: #426687; cursor: zoom-in; }
+.photo-view img { display: block; width: auto; height: auto; max-width: 100%; max-height: 145px; object-fit: contain; border: 0; border-radius: 3px; padding: 0; }
+.photo-view span { font-size: 10px; line-height: 1.2; font-weight: 400; }
+.evidence .photo-view { flex: 0 1 auto; }
+.evidence .photo-view img { max-height: 155px; }
+.photos { grid-template-columns: repeat(2, minmax(0, max-content)); justify-content: start; }
+.option.photo { width: fit-content; align-self: start; gap: 4px; padding: 5px; }
+.option.photo .photo-view { grid-column: 1 / -1; justify-self: start; }
+.option.photo .photo-view img { max-height: 95px; }
+.match { grid-template-columns: minmax(65px, 105px) minmax(0, 1fr); gap: 8px; padding: 4px 0; }
+.match .photo-view img { max-height: 65px; }
+.match .answer-status { grid-column: 2; margin-top: -2px; }
+#result { flex: 1; }
+dialog { width: min(520px, calc(100% - 24px)); max-height: 85svh; border: 1px solid #cbddeb; border-radius: 12px; color: #1e293b; padding: 16px; overflow: auto; }
+dialog::backdrop { background: #e2e8f0bb; }
+dialog .feedback { margin: 0 0 10px; }
+dialog .feedback strong { font-size: 16px; }
+dialog .feedback span { font-size: 14px; }
+dialog .actions { padding: 0; }
+#image-dialog { width: fit-content; max-width: calc(100% - 24px); padding: 10px; }
+#image-dialog img { max-height: 65svh; width: auto; height: auto; max-width: 100%; object-fit: contain; }
+#image-caption { max-width: 65ch; font-size: 12px; margin-top: 6px; }
+#review { margin-left: auto; }
+@media (max-width: 560px) {
+ .task-content:has(#evidence:not([hidden])) { display: block; }
+ .evidence { margin-bottom: 6px; flex-wrap: nowrap; }
+ .evidence .photo-view img { max-height: 80px; }
+ .evidence .photo-view { max-width: calc(50% - 3px); }
+ .evidence .photo-view:only-child { max-width: 100%; }
+ .option.photo .photo-view img { max-height: 78px; }
+ .match .photo-view img { max-height: 54px; }
+ .match { grid-template-columns: minmax(60px, 84px) minmax(0, 1fr); }
+ .option { padding: 6px 7px; }
+ #exercise .actions { padding: 7px 10px; gap: 5px; }
+ #exercise .actions button { font-size: 12px; padding: 5px 8px; min-height: 36px; }
+ #review { margin-left: 0; }
+}
+#exercise[data-compact] .option { padding: 4px 6px; }
+#exercise[data-compact] .options { gap: 4px; }
+#exercise[data-compact] .task-content { padding-top: 7px; font-size: 13px; }
+#exercise[data-compact] .task-content h2 { font-size: 15px; margin-bottom: 5px; }
+#exercise[data-compact] .task-content p { margin-bottom: 5px; }
+#exercise[data-compact] .photo-view img { max-height: 58px; }
+#exercise[data-compact] .match .photo-view img { max-height: 44px; }
+
+
+.match { position: relative; }
+.match .answer-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.option.photo { position: relative; padding-bottom: 5px; }
+.option.photo .answer-status { position: absolute; bottom: 3px; left: 6px; }
+.option .answer-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Use the available question area while preserving each photograph's proportions. */
+#task-title:focus { outline: none; }
+#exercise .task-content { display: flex; flex-direction: column; }
+#choices { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#choices > legend { flex: none; }
+#choices > .options { flex: none; }
+#choices > .options.photos { flex: 1; min-height: 0; }
+.photos { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
+.option.photo { width: 100%; height: 100%; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; align-items: start; padding: 6px; gap: 5px; }
+.option.photo > .photo-view { align-self: center; justify-self: center; }
+#exercise .photo-view img { max-height: none; max-width: 100%; }
+#exercise .photo-view { flex: none; max-width: 100%; align-self: center; }
+#exercise[data-kind="matching"] #choices > .options { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 6px; }
+#exercise[data-kind="matching"] .match { grid-template-columns: minmax(70px, 36%) minmax(0, 1fr); min-height: 0; height: 100%; padding: 4px; }
+.match > .photo-view { justify-self: center; }
+.evidence { min-height: 0; margin: 0; justify-content: center; align-items: center; gap: 6px; }
+@media (min-width: 561px) {
+  #exercise .task-content:has(#evidence:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr); grid-template-rows: auto auto auto minmax(0, 1fr); align-content: stretch; gap: 0 16px; }
+  #exercise .task-content > #evidence { align-self: stretch; height: 100%; flex-direction: column; flex-wrap: nowrap; }
+  #exercise .task-content:has(#evidence:not([hidden])) > #choices { align-self: center; flex: none; }
+}
+@media (max-width: 560px) {
+  #exercise .task-content:has(#evidence:not([hidden])) { display: flex; }
+  #exercise .evidence { flex: none; flex-wrap: nowrap; width: 100%; padding-bottom: 5px; }
+  #exercise .evidence .photo-view { max-width: 100%; }
+  #exercise .task-content:has(#evidence:not([hidden])) > #choices { flex: 1; justify-content: center; }
+  #exercise .option.photo { padding: 5px; }
+}
+#exercise[data-compact] .photo-view img, #exercise[data-compact] .match .photo-view img { max-height: none; }
+
+
+#reference-dialog { width: min(680px, calc(100% - 24px)); }
+#reference-content { font-size: 14px; line-height: 1.5; }
+#reference-content h3 { font-size: 14px; color: #16558a; margin: 14px 0 5px; }
+#reference-content h3:first-child { margin-top: 0; }
+#reference-content p { white-space: pre-line; }
+.record-example { padding: 10px 12px; border-left: 3px solid #318ed0; background: #f1f7fc; }
+.dropzones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; flex: none; margin-bottom: 6px; }
+.dropzones[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dropzone { border: 1px dashed #87a9c8; border-radius: 7px; padding: 5px; min-height: 42px; background: #f4f9fe; font-size: 11px; color: #214b73; }
+.dropzone.drag-over { border: 2px solid #1470b7; background: #e1f1ff; }
+.dropzone small { display: block; font-size: 10px; color: #475569; }
+.options.sorting { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.sort-card { padding: 5px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; font-size: 12px; }
+.sort-card select { width: 100%; min-height: 32px; font-size: 12px; }
+.sort-card[data-answer="correct"] { background: #edf9f0; border-color: #21824b; }
+.sort-card[data-answer="wrong"] { background: #fff0f0; border-color: #c74343; }
+.sort-card[data-answer="missed"] { background: #fff8e8; border-color: #af7316; }
+[data-drag] { cursor: grab; user-select: none; }
+[data-drag]:active { cursor: grabbing; }
+[data-drag] img { -webkit-user-drag: none; }
+#norms { margin-left: auto; }
+@media (max-width: 560px) {
+ .options.sorting { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+ .sort-card { font-size: 11px; padding: 4px; }
+ .sort-card select { font-size: 11px; min-height: 30px; }
+ .dropzone { font-size: 10px; padding: 4px; }
+ .dropzone small { font-size: 9px; }
+ #exercise .actions { gap: 4px; }
+ #exercise .actions button { font-size: 11px; padding: 4px 7px; }
+ #reference-content { font-size: 13px; }
+}
+
+
+.sort-card .answer-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.choice-pager { display: none; }
+@media (max-width: 560px) {
+ .choice-pager { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin: 4px 0 7px; }
+ .choice-pager button { min-height: 32px; padding: 4px 6px; font-size: 11px; }
+ .choice-pager span { font-size: 11px; }
+ .long-choices > .option { display: none; }
+ .long-choices > .option[data-current] { display: flex; }
+}
+.act-example { width: 100%; border-collapse: collapse; font-size: 12px; }
+.act-example :is(td, th) { border: 1px solid #cbddeb; padding: 6px; text-align: left; vertical-align: top; white-space: pre-line; overflow-wrap: anywhere; }
+.act-example th { background: #edf7ff; }
+#task-window { width: min(880px, calc(100% - 16px)); height: min(700px, var(--frame-limit)); max-height: calc(100% - 16px); padding: 8px; overflow: hidden; }
+#task-window[open] { display: flex; flex-direction: column; }
+#task-window::backdrop { background: #172d4680; }
+#task-window #exercise { min-height: 0; }
+#task-window .task-content { overflow: auto; }
+#close-task { position: absolute; top: 7px; right: 7px; min-height: 32px; width: 32px; padding: 0; font-size: 20px; }
+#task-window .current-progress { padding-right: 42px; }
+.question-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; grid-column: 1 / -1; grid-row: 1; margin-bottom: 5px; }
+.question-tools .step { margin: 0; }
+.question-tools button { border-radius: 999px; background: #edf7ff; color: #16558a; min-height: 28px; padding: 3px 12px; margin: 0; }
+#exercise .actions { flex-direction: row-reverse; justify-content: space-between; }
+.pin[data-state="done"]::before { background: #208253; }
+.pin[data-state="done"]::after, .pin[data-state="done"] .wave { display: none; }
+#return-to-scene { float: right; margin: 0 0 6px 8px; }
+.task-standards { border-collapse: collapse; width: 100%; font-size: 12px; margin-bottom: 8px; flex: none; }
+.task-standards :is(th, td) { border: 1px solid #cbddeb; padding: 5px; text-align: left; vertical-align: top; white-space: pre-line; }
+.task-standards th { background: #edf7ff; }
+@media (min-width: 561px) {
+  #exercise[data-kind="sorting"] .task-content > #choices { align-self: start; }
+}
+#intro .scene-space { position: relative; }
+.scene-controls {
+  position: absolute; inset: 8px 8px auto; z-index: 5;
+  display: flex; flex-wrap: wrap-reverse; gap: 5px; justify-content: end;
+  pointer-events: none;
+}
+.scene-controls button { pointer-events: auto; min-height: 34px; box-shadow: 0 2px 8px #132f4c35; }
+.scene-controls #start { order: 1; }
+#task-window #exercise { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+#task-window #task-content { min-height: 0; overflow: auto; }
+#task-window #exercise > .actions, #task-window #answer-form > .actions { position: relative; background: #fff; }
+.act-preview { margin-top: 12px; padding: 0; border: 0; }
+.act-preview h3 { margin: 12px 0 5px; font-size: 14px; }
+.act-preview table { margin-bottom: 8px; }
+@media (max-width: 420px) {
+  .scene-controls button { min-height: 30px; padding: 4px 7px; font-size: 11px; }
+  .scene-controls { inset: 5px 5px auto; }
+}
+#answer-dialog[open] { display: flex; flex-direction: column; max-height: calc(100% - 24px); overflow: hidden; }
+#answer-dialog .feedback { min-height: 0; overflow: auto; white-space: pre-line; }
+#answer-dialog .actions { flex: none; justify-content: space-between; }
+.photo-view[data-picked-up] { opacity: .35; cursor: grabbing; }
+.moving-rule {
+  position: fixed; z-index: 20; pointer-events: none;
+  border: 1px solid #1d6fa5; border-radius: 8px; background: #e6f4ff;
+  color: #103f66; box-shadow: 0 6px 16px #123e6260;
+  text-align: center; font: 600 12px/1.3 system-ui, sans-serif;
+  padding: 8px 6px;
+}
+.dropzones[data-ready] .dropzone { cursor: pointer; border-color: #2683bd; background: #edf8ff; }
+.dropzones[data-ready] .dropzone:hover, .dropzone.drag-over { box-shadow: inset 0 0 0 1px #1470b7; }
+.dropzone.drag-over { border-width: 1px; }
+.sort-access-hint { grid-column: 1 / -1; grid-row: 6; color: #436580; font-size: 12px; }
+.moving-photo img { margin: auto; height: auto; max-height: 90px; object-fit: contain; }
+.moving-photo span { display: block; margin-top: 3px; }
+.match .photo-view[aria-pressed="true"] { outline: 2px solid #16558a; background: #e6f4ff; }
+.match:has(.photo-assignment) { grid-template-columns: minmax(55px, 36%) minmax(0, 1fr) auto !important; }
+.photo-assignment { font-size: 12px; overflow-wrap: anywhere; }
+.match-zoom, .zone-target { min-height: 28px; padding: 2px 5px; font-size: 11px; }
+.zone-target { width: 100%; text-align: center; color: #16558a; }
+.dropzone[data-filled] small { font-weight: 600; }
+.sort-access-hint { margin: 0 0 4px; }
+#point-slot #point {
+  position: static; max-width: 100%; width: auto; margin: 5px 0 0;
+}
+#point { z-index: 6; }
+    .pin {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      transform: translate(-50%, -50%);
+      width: min(44px, 11%);
+      height: min(44px, 12.5%);
+      padding: 0;
+      min-height: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .pin::before, .pin::after, .pin .wave {
+      position: absolute;
+      inset: 0;
+      width: 50%;
+      height: 50%;
+      margin: auto;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .pin::before {
+      content: "";
+      background: #268bd8;
+      opacity: .49;
+    }
+    .pin::after, .pin .wave {
+      content: "";
+      border: 1px solid #268bd8;
+      animation: marker-wave 2.8s ease-out infinite;
+    }
+    .pin .wave { animation-delay: -1.4s; }
+    @keyframes marker-wave {
+      from { transform: scale(.85); opacity: .72; }
+      to { transform: scale(2.1); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pin::after, .pin .wave { display: none; }
+    }
+
+/* Hover indicates an open hint; green continues to mean completed questions. */
+.pin { cursor: help; border-radius: 50%; }
+.pin::before { transition: background .18s ease, opacity .18s ease, box-shadow .18s ease; }
+.pin[data-active="true"]::before { background: #155a96; opacity: .95; box-shadow: 0 0 0 3px #ffffffd9, 0 0 0 5px #268bd85c; }
+.pin[data-active="true"]::after, .pin[data-active="true"] .wave { animation-play-state: paused; opacity: 0; }
+.pin:focus-visible { outline: 2px solid #16558a; outline-offset: 2px; }
+.pin[data-state="done"]::before { background: #208253; }
+.pin[data-state="done"]::after, .pin[data-state="done"] .wave { display: none; }
+
+.pin .question-mark { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: clamp(11px, 1.8vw, 17px); font-weight: 750; z-index: 1; pointer-events: none; text-shadow: 0 1px 2px #123f68; }
+.pin .question-mark[hidden] { display: none; }
+.pin[data-unseen="true"]::before { opacity: .82; }
+.feedback[data-result="hint"] { background: #edf6ff; color: #164b79; }
+.skills-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.skill-card { min-width: 0; padding: 9px 10px; border: 1px solid #d6e7f4; border-radius: 10px; background: #f7fbff; }
+.skill-card h4 { margin: 0 0 5px; font-size: 13px; color: #164b79; }
+.skill-card p { margin: 5px 0 0; font-size: 12px; line-height: 1.4; }
+.skill-bar { display: flex; height: 6px; border-radius: 8px; overflow: hidden; background: #e0ebf4; margin: 7px 0; }
+.skill-bar span { min-width: 0; }
+.skill-bar .independent { background: #208253; }
+.skill-bar .hinted { background: #268bd8; }
+.skills-summary { margin: 10px 0; }
+.skills-summary > h3 { margin: 0 0 7px; font-size: 15px; }
+@media(max-width: 560px) { .skills-grid { grid-template-columns: 1fr; } }
+
+#answer-dialog[data-mode="hint"] { width: min(430px, calc(100% - 24px)); }
+
+
+.normative-navigation { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.normative-navigation button { min-height: 32px; border-radius: 8px; padding: 4px 10px; color: #16558a; background: #f3f8fd; }
+.normative-navigation button[aria-pressed="true"] { color: #fff; background: #1c6098; border-color: #1c6098; }
+.normative-excerpt[hidden] { display: none; }
+
+#task-window { position: fixed; inset: 10px 0 auto; margin: 0 auto; width: min(960px, calc(100% - 16px)); height: min(630px, var(--panel-height, 75svh)); max-height: calc(100svh - 20px); }
+#task-window #exercise #task-content { display: flex; flex-direction: column; gap: 7px; align-items: stretch; overflow: auto; overflow-anchor: none; scrollbar-gutter: stable; padding: 10px 12px 0; }
+#task-window #exercise #task-content > * { flex: 0 0 auto; position: static; grid-area: auto; margin: 0; min-height: auto; }
+#task-window #task-title { font-size: 17px; line-height: 1.35; }
+#task-window #choices { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+#task-window #choices legend { display: none; }
+#task-window .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#task-window .match { display: flex; flex-direction: column; align-items: stretch; height: auto; padding: 6px; gap: 5px; min-width: 0; border: 1px solid #d8e7f3; border-radius: 9px; }
+#task-window .match .photo-view { width: 100%; height: auto; padding: 3px; }
+#task-window .match .photo-view img { width: 100%; height: clamp(120px, 22svh, 185px); object-fit: contain; }
+#task-window .photo-assignment { min-height: 28px; font-size: 11px; line-height: 1.35; text-align: center; }
+#task-window .match-zoom { min-height: 28px; padding: 3px; font-size: 12px; }
+#task-window .dropzones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+#task-window .dropzone { min-height: 72px; padding: 6px; border-radius: 9px; }
+#task-window .zone-target { width: 100%; min-height: 42px; font-size: 12px; line-height: 1.25; padding: 4px; }
+#task-window .sort-access-hint { font-size: 12px; color: #436580; }
+#task-window .photo-view[aria-pressed="true"] { border-color: #16558a; background: #e7f3ff; box-shadow: 0 0 0 2px #268bd840; }
+.reference-guidance { color: #315e83; font-size: 13px; }
+.reference-flight { position: fixed; z-index: 100; pointer-events: none; border: 1px solid #aac9e4; border-radius: 9px; background: #edf6ff; color: #16558a; display: grid; place-items: center; transform-origin: top left; }
+.normative-excerpt { margin: 8px 0; padding: 8px; border: 1px solid #d6e6f2; border-radius: 8px; background: #f6faff; }
+.normative-excerpt h3 { margin: 0 0 6px; font-size: 13px; color: #16558a; }
+.normative-excerpt p { margin: 0; font-size: 12px; line-height: 1.45; white-space: pre-line; }
+@media(max-width: 520px) { #task-window .options, #task-window .dropzones { grid-template-columns: 1fr; } #task-window .match .photo-view img { height: 180px; } }
+
+
+#task-window #exercise .single-inspection-layout { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.1fr); gap: 14px; align-items: center; }
+#task-window #exercise .single-inspection-layout #evidence { display: block; width: 100%; height: auto; margin: 0; }
+#task-window #exercise .single-inspection-layout .photo-view { width: 100%; height: auto; }
+#task-window #exercise .single-inspection-layout .photo-view img { width: 100%; height: clamp(180px, 34svh, 290px); object-fit: contain; }
+#task-window #exercise .single-inspection-layout .options { display: flex; flex-direction: column; gap: 9px; }
+#task-window #exercise .single-inspection-layout .option { align-items: flex-start; min-height: 56px; padding: 10px; line-height: 1.4; }
+#task-window #exercise .single-inspection-layout .option input { flex: none; margin-top: 3px; }
+@media(max-width: 520px) { #task-window #exercise .single-inspection-layout { grid-template-columns: 1fr; gap: 10px; } #task-window #exercise .single-inspection-layout .photo-view img { height: 190px; } }
+
+</style>
+<style>
+.current-progress { flex: none; padding: 8px 12px; margin-bottom: 8px; border-radius: 10px; background: #edf7ff; color: #123b66; font-size: .8125rem; }
+.current-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.current-progress progress { display: block; width: 100%; height: 7px; margin: 4px 0 0; border: 0; border-radius: 5px; overflow: hidden; appearance: none; background: #dcebf6; }
+progress::-webkit-progress-bar { background: #dcebf6; border-radius: 5px; }
+progress::-webkit-progress-value { background: #318ed0; border-radius: 5px; }
+progress::-moz-progress-bar { background: #318ed0; border-radius: 5px; }
+
+</style>
+</head>
+<body>
+<main data-view="intro">
+<div class="current-progress" id="current-progress" hidden>
+  <div class="current-caption"><strong id="current-title"></strong><span id="current-status"></span></div>
+  <progress id="current-bar" max="1" value="0" aria-label="Выполнено заданий осмотра"></progress>
+</div>
+<p id="notice" class="point" role="status" tabindex="-1" hidden></p>
+<section id="intro" aria-labelledby="title">
+  <header class="intro-header">
+    <h1 id="title" tabindex="-1">Осмотр козлового крана</h1>
+    <p>Нажмите на точку, чтобы узнать, что осмотреть.</p>
+  </header>
+  <div class="scene-space"><div class="scene" id="scene"></div>
+    <div class="scene-controls">
+    <button type="button" id="start" class="primary">Начать осмотр</button>
+    
+    </div>
+  </div>
+  <div id="point-slot">
+    <div class="point" id="point" role="status" hidden></div>
+  </div>
+</section>
+<dialog id="task-window" aria-labelledby="task-title">
+<button type="button" id="close-task" aria-label="Закрыть задание">×</button>
+<section id="exercise" aria-labelledby="task-title" hidden>
+  <form id="answer-form">
+    <div class="task-content" id="task-content">
+      <div class="question-tools" id="question-tools">
+        <p class="step" id="step"></p>
+        <button type="button" id="norms">Нормативные требования</button>
+      </div>
+      <h2 id="task-title" tabindex="-1"></h2>
+      <p id="context" hidden></p>
+      <div class="evidence" id="evidence" hidden></div>
+      <fieldset id="choices"></fieldset>
+    </div>
+    <div class="actions">
+      <button type="submit" id="check" class="primary">Проверить ответ</button>
+      <button type="button" id="next" class="primary" hidden>Следующее задание</button>
+      <button type="button" id="previous-task">Назад</button>
+      <button type="button" id="review-again" hidden>Разбор</button>
+    </div>
+  </form>
+</section>
+</dialog>
+<section id="result" aria-labelledby="result-title" hidden>
+  <button type="button" id="return-to-scene">К схеме</button>
+  <h2 id="result-title" tabindex="-1">Осмотр завершен</h2>
+  <p>Вы различили деформации стяжки и раскосов и трещину в сварном соединении.</p>
+  <p>При трещине в несущем соединении прекратите подъемы. Привяжите каждое замечание к конкретному элементу конструкции.</p>
+  <section class="skills-summary" aria-label="Результаты по навыкам"><h3>Результаты по навыкам</h3><div class="skills-grid" id="skills-summary"></div></section>
+  <section aria-label="Записи для акта" class="act-preview">
+    <h2>Замечания для акта проверки</h2>
+    <div id="act-preview"></div>
+  </section>
+  <div class="actions">
+    <button type="button" class="primary" id="record">Занести замечания в акт проверки</button>
+  </div>
+</section>
+
+
+<div class="record-toast" id="record-toast" role="status" aria-live="polite" hidden></div>
+<dialog id="answer-dialog" aria-labelledby="answer-heading">
+  <div class="feedback" id="feedback"></div>
+  <div class="actions">
+    <button type="button" id="answer-return">К вопросу</button>
+    <button type="button" id="answer-next" class="primary">Далее</button>
+  </div>
+</dialog>
+<dialog id="image-dialog" aria-label="Просмотр фотографии">
+  <img id="large-image" alt="">
+  <p id="image-caption"></p>
+  <form method="dialog" class="actions"><button type="submit" autofocus>Закрыть фотографию</button></form>
+</dialog>
+<dialog id="reference-dialog" aria-labelledby="reference-title"><h2 id="reference-title">Нормативная справка</h2><p class="reference-guidance">Справка доступна над вопросом по кнопке «Нормативная справка».</p><div id="reference-content"></div><div class="actions"><button type="button" id="reference-close" class="primary">Свернуть и перейти к вопросу</button></div></dialog>
+</main>
+<script>
+(() => {
+  // v4.3.6 parent page info supplies the host viewport height.
+  // https://github.com/davidjbradshaw/iframe-resizer/tree/v4.3.6
+  if (window.self !== window.top) {
+    document.documentElement.style.setProperty('--panel-height', '480px');
+    const previousReady = window.iFrameResizer?.onReady;
+    window.iFrameResizer = {
+      ...window.iFrameResizer,
+      onReady() {
+        previousReady?.();
+        window.parentIFrame?.getPageInfo?.(info => {
+          const height = Math.round(info.clientHeight * .75);
+          if (height > 0) {
+            const value = height + 'px';
+            if (document.documentElement.style.getPropertyValue('--panel-height') !== value) {
+              document.documentElement.style.setProperty('--panel-height', value);
+              window.parentIFrame?.size?.();
+            }
+          }
+        });
+      },
+    };
+  }
+  const prefix = 'prombez.inspection.v1.';
+  const memory = new Map();
+
+  function read(id) {
+    try {
+      return JSON.parse(localStorage.getItem(prefix + id)) || {};
+    } catch {
+      return memory.get(id) || {};
+    }
+  }
+
+  function update(id, defects, recorded = false) {
+    const previous = read(id);
+    const next = {
+      defects: [...new Set([...(previous.defects || []), ...defects])],
+      recorded: Boolean(recorded || previous.recorded),
+    };
+    memory.set(id, next);
+    try { localStorage.setItem(prefix + id, JSON.stringify(next)); } catch {}
+    window.dispatchEvent(new Event('inspection-progress'));
+  }
+
+  window.inspectionProgress = { update };
+})();
+
+</script>
+<script>
+/*! iFrame Resizer (iframeSizer.contentWindow.min.js) - v4.3.5 - 2023-03-08
+ *  Desc: Include this file in any page being loaded into an iframe
+ *        to force the iframe to resize to the content size.
+ *  Requires: iframeResizer.min.js on host page.
+ *  Copyright: (c) 2023 David J. Bradshaw - dave@bradshaw.net
+ *  License: MIT
+ */
+!function(a){if("undefined"!=typeof window){var r=!0,P="",u=0,c="",s=null,D="",d=!1,j={resize:1,click:1},l=128,q=!0,f=1,n="bodyOffset",m=n,H=!0,W="",h={},g=32,B=null,p=!1,v=!1,y="[iFrameSizer]",J=y.length,w="",U={max:1,min:1,bodyScroll:1,documentElementScroll:1},b="child",V=!0,X=window.parent,T="*",E=0,i=!1,Y=null,O=16,S=1,K="scroll",M=K,Q=window,G=function(){x("onMessage function not defined")},Z=function(){},$=function(){},_={height:function(){return x("Custom height calculation function not defined"),document.documentElement.offsetHeight},width:function(){return x("Custom width calculation function not defined"),document.body.scrollWidth}},ee={},te=!1;try{var ne=Object.create({},{passive:{get:function(){te=!0}}});window.addEventListener("test",ae,ne),window.removeEventListener("test",ae,ne)}catch(e){}var oe,o,I,ie,N,A,C={bodyOffset:function(){return document.body.offsetHeight+ye("marginTop")+ye("marginBottom")},offset:function(){return C.bodyOffset()},bodyScroll:function(){return document.body.scrollHeight},custom:function(){return _.height()},documentElementOffset:function(){return document.documentElement.offsetHeight},documentElementScroll:function(){return document.documentElement.scrollHeight},max:function(){return Math.max.apply(null,e(C))},min:function(){return Math.min.apply(null,e(C))},grow:function(){return C.max()},lowestElement:function(){return Math.max(C.bodyOffset()||C.documentElementOffset(),we("bottom",Te()))},taggedElement:function(){return be("bottom","data-iframe-height")}},z={bodyScroll:function(){return document.body.scrollWidth},bodyOffset:function(){return document.body.offsetWidth},custom:function(){return _.width()},documentElementScroll:function(){return document.documentElement.scrollWidth},documentElementOffset:function(){return document.documentElement.offsetWidth},scroll:function(){return Math.max(z.bodyScroll(),z.documentElementScroll())},max:function(){return Math.max.apply(null,e(z))},min:function(){return Math.min.apply(null,e(z))},rightMostElement:function(){return we("right",Te())},taggedElement:function(){return be("right","data-iframe-width")}},re=(oe=Ee,N=null,A=0,function(){var e=Date.now(),t=O-(e-(A=A||e));return o=this,I=arguments,t<=0||O<t?(N&&(clearTimeout(N),N=null),A=e,ie=oe.apply(o,I),N||(o=I=null)):N=N||setTimeout(Oe,t),ie});k(window,"message",function(t){var n={init:function(){W=t.data,X=t.source,se(),q=!1,setTimeout(function(){H=!1},l)},reset:function(){H?R("Page reset ignored by init"):(R("Page size reset by host page"),Me("resetPage"))},resize:function(){L("resizeParent","Parent window requested size check")},moveToAnchor:function(){h.findTarget(i())},inPageLink:function(){this.moveToAnchor()},pageInfo:function(){var e=i();R("PageInfoFromParent called from parent: "+e),$(JSON.parse(e)),R(" --")},message:function(){var e=i();R("onMessage called from parent: "+e),G(JSON.parse(e)),R(" --")}};function o(){return t.data.split("]")[1].split(":")[0]}function i(){return t.data.slice(t.data.indexOf(":")+1)}function r(){return t.data.split(":")[2]in{true:1,false:1}}function e(){var e=o();e in n?n[e]():("undefined"==typeof module||!module.exports)&&"iFrameResize"in window||window.jQuery!==a&&"iFrameResize"in window.jQuery.prototype||r()||x("Unexpected message ("+t.data+")")}y===(""+t.data).slice(0,J)&&(!1===q?e():r()?n.init():R('Ignored message of type "'+o()+'". Received before initialization.'))}),k(window,"readystatechange",Ne),Ne()}function ae(){}function k(e,t,n,o){e.addEventListener(t,n,!!te&&(o||{}))}function ue(e){return e.charAt(0).toUpperCase()+e.slice(1)}function ce(e){return y+"["+w+"] "+e}function R(e){p&&"object"==typeof window.console&&console.log(ce(e))}function x(e){"object"==typeof window.console&&console.warn(ce(e))}function se(){function e(e){return"true"===e}function t(e,t){return"function"==typeof e&&(R("Setup custom "+t+"CalcMethod"),_[t]=e,e="custom"),e}{var n;n=W.slice(J).split(":"),w=n[0],u=a===n[1]?u:Number(n[1]),d=a===n[2]?d:e(n[2]),p=a===n[3]?p:e(n[3]),g=a===n[4]?g:Number(n[4]),r=a===n[6]?r:e(n[6]),c=n[7],m=a===n[8]?m:n[8],P=n[9],D=n[10],E=a===n[11]?E:Number(n[11]),h.enable=a!==n[12]&&e(n[12]),b=a===n[13]?b:n[13],M=a===n[14]?M:n[14],v=a===n[15]?v:e(n[15]),R("Initialising iFrame ("+window.location.href+")"),"iFrameResizer"in window&&Object===window.iFrameResizer.constructor&&(n=window.iFrameResizer,R("Reading data from page: "+JSON.stringify(n)),Object.keys(n).forEach(de,n),G="onMessage"in n?n.onMessage:G,Z="onReady"in n?n.onReady:Z,T="targetOrigin"in n?n.targetOrigin:T,m="heightCalculationMethod"in n?n.heightCalculationMethod:m,M="widthCalculationMethod"in n?n.widthCalculationMethod:M,m=t(m,"height"),M=t(M,"width"))}function o(e){F(0,0,e.type,e.screenY+":"+e.screenX)}function i(e,t){R("Add event listener: "+t),k(window.document,e,o)}R("TargetOrigin for parent set to: "+T),le("margin",function(e,t){-1!==t.indexOf("-")&&(x("Negative CSS value ignored for "+e),t="");return t}("margin",c=a===c?u+"px":c)),le("background",P),le("padding",D),(n=document.createElement("div")).style.clear="both",n.style.display="block",n.style.height="0",document.body.appendChild(n),he(),ge(),document.documentElement.style.height="",document.body.style.height="",R('HTML & body height set to "auto"'),R("Enable public methods"),Q.parentIFrame={autoResize:function(e){return!0===e&&!1===r?(r=!0,pe()):!1===e&&!0===r&&(r=!1,fe("remove"),null!==s&&s.disconnect(),clearInterval(B)),F(0,0,"autoResize",JSON.stringify(r)),r},close:function(){F(0,0,"close")},getId:function(){return w},getPageInfo:function(e){"function"==typeof e?($=e,F(0,0,"pageInfo")):($=function(){},F(0,0,"pageInfoStop"))},moveToAnchor:function(e){h.findTarget(e)},reset:function(){Ie("parentIFrame.reset")},scrollTo:function(e,t){F(t,e,"scrollTo")},scrollToOffset:function(e,t){F(t,e,"scrollToOffset")},sendMessage:function(e,t){F(0,0,"message",JSON.stringify(e),t)},setHeightCalculationMethod:function(e){m=e,he()},setWidthCalculationMethod:function(e){M=e,ge()},setTargetOrigin:function(e){R("Set targetOrigin: "+e),T=e},size:function(e,t){L("size","parentIFrame.size("+((e||"")+(t?","+t:""))+")",e,t)}},!0===v&&(i("mouseenter","Mouse Enter"),i("mouseleave","Mouse Leave")),pe(),h=function(){function n(e){var e=e.getBoundingClientRect(),t={x:window.pageXOffset===a?document.documentElement.scrollLeft:window.pageXOffset,y:window.pageYOffset===a?document.documentElement.scrollTop:window.pageYOffset};return{x:parseInt(e.left,10)+parseInt(t.x,10),y:parseInt(e.top,10)+parseInt(t.y,10)}}function o(e){var e=e.split("#")[1]||e,t=decodeURIComponent(e),t=document.getElementById(t)||document.getElementsByName(t)[0];a===t?(R("In page link (#"+e+") not found in iFrame, so sending to parent"),F(0,0,"inPageLink","#"+e)):(t=n(t=t),R("Moving to in page link (#"+e+") at x: "+t.x+" y: "+t.y),F(t.y,t.x,"scrollToOffset"))}function e(){var e=window.location.hash,t=window.location.href;""!==e&&"#"!==e&&o(t)}function t(){Array.prototype.forEach.call(document.querySelectorAll('a[href^="#"]'),function(e){"#"!==e.getAttribute("href")&&k(e,"click",function(e){e.preventDefault(),o(this.getAttribute("href"))})})}function i(){Array.prototype.forEach&&document.querySelectorAll?(R("Setting up location.hash handlers"),t(),k(window,"hashchange",e),setTimeout(e,l)):x("In page linking not fully supported in this browser! (See README.md for IE8 workaround)")}h.enable?i():R("In page linking not enabled");return{findTarget:o}}(),L("init","Init message from host page"),Z()}function de(e){var t=e.split("Callback");2===t.length&&(this[t="on"+t[0].charAt(0).toUpperCase()+t[0].slice(1)]=this[e],delete this[e],x("Deprecated: '"+e+"' has been renamed '"+t+"'. The old method will be removed in the next major version."))}function le(e,t){a!==t&&""!==t&&"null"!==t&&R("Body "+e+' set to "'+(document.body.style[e]=t)+'"')}function t(n){var e={add:function(e){function t(){L(n.eventName,n.eventType)}ee[e]=t,k(window,e,t,{passive:!0})},remove:function(e){var t=ee[e];delete ee[e],window.removeEventListener(e,t,!1)}};n.eventNames&&Array.prototype.map?(n.eventName=n.eventNames[0],n.eventNames.map(e[n.method])):e[n.method](n.eventName),R(ue(n.method)+" event listener: "+n.eventType)}function fe(e){t({method:e,eventType:"Animation Start",eventNames:["animationstart","webkitAnimationStart"]}),t({method:e,eventType:"Animation Iteration",eventNames:["animationiteration","webkitAnimationIteration"]}),t({method:e,eventType:"Animation End",eventNames:["animationend","webkitAnimationEnd"]}),t({method:e,eventType:"Input",eventName:"input"}),t({method:e,eventType:"Mouse Up",eventName:"mouseup"}),t({method:e,eventType:"Mouse Down",eventName:"mousedown"}),t({method:e,eventType:"Orientation Change",eventName:"orientationchange"}),t({method:e,eventType:"Print",eventNames:["afterprint","beforeprint"]}),t({method:e,eventType:"Ready State Change",eventName:"readystatechange"}),t({method:e,eventType:"Touch Start",eventName:"touchstart"}),t({method:e,eventType:"Touch End",eventName:"touchend"}),t({method:e,eventType:"Touch Cancel",eventName:"touchcancel"}),t({method:e,eventType:"Transition Start",eventNames:["transitionstart","webkitTransitionStart","MSTransitionStart","oTransitionStart","otransitionstart"]}),t({method:e,eventType:"Transition Iteration",eventNames:["transitioniteration","webkitTransitionIteration","MSTransitionIteration","oTransitionIteration","otransitioniteration"]}),t({method:e,eventType:"Transition End",eventNames:["transitionend","webkitTransitionEnd","MSTransitionEnd","oTransitionEnd","otransitionend"]}),"child"===b&&t({method:e,eventType:"IFrame Resized",eventName:"resize"})}function me(e,t,n,o){return t!==e&&(e in n||(x(e+" is not a valid option for "+o+"CalculationMethod."),e=t),R(o+' calculation method set to "'+e+'"')),e}function he(){m=me(m,n,C,"height")}function ge(){M=me(M,K,z,"width")}function pe(){var e;!0===r?(fe("add"),e=g<0,window.MutationObserver||window.WebKitMutationObserver?e?ve():s=function(){function t(e){function t(e){!1===e.complete&&(R("Attach listeners to "+e.src),e.addEventListener("load",i,!1),e.addEventListener("error",r,!1),u.push(e))}"attributes"===e.type&&"src"===e.attributeName?t(e.target):"childList"===e.type&&Array.prototype.forEach.call(e.target.querySelectorAll("img"),t)}function o(e){R("Remove listeners from "+e.src),e.removeEventListener("load",i,!1),e.removeEventListener("error",r,!1),u.splice(u.indexOf(e),1)}function n(e,t,n){o(e.target),L(t,n+": "+e.target.src)}function i(e){n(e,"imageLoad","Image loaded")}function r(e){n(e,"imageLoadFailed","Image load failed")}function a(e){L("mutationObserver","mutationObserver: "+e[0].target+" "+e[0].type),e.forEach(t)}var u=[],c=window.MutationObserver||window.WebKitMutationObserver,s=function(){var e=document.querySelector("body");return s=new c(a),R("Create body MutationObserver"),s.observe(e,{attributes:!0,attributeOldValue:!1,characterData:!0,characterDataOldValue:!1,childList:!0,subtree:!0}),s}();return{disconnect:function(){"disconnect"in s&&(R("Disconnect body MutationObserver"),s.disconnect(),u.forEach(o))}}}():(R("MutationObserver not supported in this browser!"),ve())):R("Auto Resize disabled")}function ve(){0!==g&&(R("setInterval: "+g+"ms"),B=setInterval(function(){L("interval","setInterval: "+g)},Math.abs(g)))}function ye(e,t){return t=t||document.body,t=null===(t=document.defaultView.getComputedStyle(t,null))?0:t[e],parseInt(t,10)}function we(e,t){for(var n,o=t.length,i=0,r=ue(e),a=Date.now(),u=0;u<o;u++)i<(n=t[u].getBoundingClientRect()[e]+ye("margin"+r,t[u]))&&(i=n);return a=Date.now()-a,R("Parsed "+o+" HTML elements"),R("Element position calculated in "+a+"ms"),O/2<(a=a)&&R("Event throttle increased to "+(O=2*a)+"ms"),i}function e(e){return[e.bodyOffset(),e.bodyScroll(),e.documentElementOffset(),e.documentElementScroll()]}function be(e,t){var n=document.querySelectorAll("["+t+"]");return 0===n.length&&(x("No tagged elements ("+t+") found on page"),document.querySelectorAll("body *")),we(e,n)}function Te(){return document.querySelectorAll("body *")}function Ee(e,t,n,o){function i(){e in{init:1,interval:1,size:1}||!(m in U||d&&M in U)?e in{interval:1}||R("No change in size detected"):Ie(t)}function r(e,t){return!(Math.abs(e-t)<=E)}n=a===n?C[m]():n,o=a===o?z[M]():o,r(f,n)||d&&r(S,o)||"init"===e?(Se(),F(f=n,S=o,e)):i()}function Oe(){A=Date.now(),N=null,ie=oe.apply(o,I),N||(o=I=null)}function L(e,t,n,o){i&&e in j?R("Trigger event cancelled: "+e):(e in{reset:1,resetPage:1,init:1}||R("Trigger event: "+t),("init"===e?Ee:re)(e,t,n,o))}function Se(){i||(i=!0,R("Trigger event lock on")),clearTimeout(Y),Y=setTimeout(function(){i=!1,R("Trigger event lock off"),R("--")},l)}function Me(e){f=C[m](),S=z[M](),F(f,S,e)}function Ie(e){var t=m;m=n,R("Reset trigger event: "+e),Se(),Me("reset"),m=t}function F(e,t,n,o,i){!0===V&&(a===i?i=T:R("Message targetOrigin: "+i),R("Sending message to host page ("+(e=w+":"+(e+":"+t)+":"+n+(a===o?"":":"+o))+")"),X.postMessage(y+e,i))}function Ne(){"loading"!==document.readyState&&window.parent.postMessage("[iFrameResizerChild]Ready","*")}}();
+//# sourceMappingURL=iframeResizer.contentWindow.map
+</script>
+<script>
+const data = {"scenes": [{"image": "images/gantry-crane.png", "alt": "Склад с козловым краном", "points": [[31, 42, "Стойки", "Проверьте стыки поясных уголков и сварные соединения.", [1, 2]], [32, 60, "Стяжки опорных стоек", "Проверьте стяжки на трещины и деформацию.", [0]]]}], "tasks": [{"title": "Сопоставьте дефект с пунктом ФНП ПС № 461", "context": "Стяжка между опорами козлового крана после испытания контрольным грузом.", "images": [["images/source-gantry-tie.png", "Стяжка между опорами козлового крана после испытания контрольным грузом"]], "options": [{"text": "П. 172 – остаточная деформация после испытания"}, {"text": "П. 251, подп. «д» – трещины металлоконструкций"}, {"text": "П. 251, подп. «д» – недопустимые остаточные деформации"}], "correct": [0], "defects": [1], "phase": "Сопоставьте дефект и норму", "reference": [["ФНП № 461, п. 172 – остаточная деформация после испытания, выдержка", "172. Статические испытания мостового крана должны проводиться следующим образом.\n…\nПри наличии остаточной деформации, явившейся следствием испытания крана грузом, кран не должен допускаться к работе до выяснения специализированной организацией причин деформации и определения возможности его дальнейшей работы.\n…"], ["ФНП № 461, п. 251, подп. «д» – трещины и недопустимые деформации, выдержка", "251. Эксплуатирующая организация не должна допускать ПС в работу, если при проверке установлено, что:\n…\nд) на ПС выявлены технические неисправности:\nтрещины или остаточные деформации металлоконструкций (последние выше допустимых пределов);\n…"]], "hint": "Для фото 1 учтите, когда возникло изменение формы: в условии оно связано с испытанием крана грузом.", "hints": {"0": "Для фото 1 учтите, когда возникло изменение формы: в условии оно связано с испытанием крана грузом.", "1": "Различите трещину и изменение формы элемента. Учтите условие о том, когда возникла деформация.", "2": "Для фото 1 учтите, когда возникло изменение формы: в условии оно связано с испытанием крана грузом."}, "responses": {"0": ["Дефект соотнесен с применимым требованием", "Стяжка: по условию остаточная деформация появилась после испытания крана грузом. По п. 172 кран не допускают к работе, пока специализированная организация не выяснит причины и не определит возможность дальнейшей работы."], "1": ["Проверьте условия применения нормы", "Различите трещину и изменение формы элемента. Учтите условие о том, когда возникла деформация."], "2": ["Проверьте условия применения нормы", "Для фото 1 учтите, когда возникло изменение формы: в условии оно связано с испытанием крана грузом."], "": ["Выберите ответ", "Выберите одно требование для показанного повреждения."]}}, {"title": "Сопоставьте дефект с пунктом ФНП ПС № 461", "context": "Участок сварного соединения металлоконструкции козлового крана.", "images": [["images/source-gantry-weld.png", "Участок сварного соединения металлоконструкции козлового крана"]], "options": [{"text": "П. 172 – остаточная деформация после испытания"}, {"text": "П. 251, подп. «д» – трещины металлоконструкций"}, {"text": "П. 251, подп. «д» – недопустимые остаточные деформации"}], "correct": [1], "defects": [2], "phase": "Сопоставьте дефект и норму", "reference": [["ФНП № 461, п. 172 – остаточная деформация после испытания, выдержка", "172. Статические испытания мостового крана должны проводиться следующим образом.\n…\nПри наличии остаточной деформации, явившейся следствием испытания крана грузом, кран не должен допускаться к работе до выяснения специализированной организацией причин деформации и определения возможности его дальнейшей работы.\n…"], ["ФНП № 461, п. 251, подп. «д» – трещины и недопустимые деформации, выдержка", "251. Эксплуатирующая организация не должна допускать ПС в работу, если при проверке установлено, что:\n…\nд) на ПС выявлены технические неисправности:\nтрещины или остаточные деформации металлоконструкций (последние выше допустимых пределов);\n…"]], "hint": "Для фото 2 различите трещину сварного соединения и изменение формы элемента. Сопоставьте признак с формулировкой запрета допуска.", "hints": {"0": "Пункт об остаточной деформации после испытания связан с определенными условиями. Проверьте, указаны ли такие условия в этой ситуации.", "1": "Для фото 2 различите трещину сварного соединения и изменение формы элемента. Сопоставьте признак с формулировкой запрета допуска.", "2": "Сравните признаки: нарушение целостности сварного соединения и изменение формы элемента требуют разного обоснования."}, "responses": {"0": ["Проверьте условия применения нормы", "Пункт об остаточной деформации после испытания связан с определенными условиями. Проверьте, указаны ли такие условия в этой ситуации."], "1": ["Дефект соотнесен с применимым требованием", "Сварное соединение: обнаружена трещина. Пункт 251, подп. «д», запрещает допуск ПС с трещинами металлоконструкций; отсутствие других видимых повреждений не отменяет запрета."], "2": ["Проверьте условия применения нормы", "Сравните признаки: нарушение целостности сварного соединения и изменение формы элемента требуют разного обоснования."], "": ["Выберите ответ", "Выберите одно требование для показанного повреждения."]}}, {"title": "Сопоставьте дефект с пунктом ФНП ПС № 461", "context": "Металлические раскосы опорной части козлового крана.", "images": [["images/source-gantry-braces.png", "Металлические раскосы опорной части козлового крана"]], "options": [{"text": "П. 172 – остаточная деформация после испытания"}, {"text": "П. 251, подп. «д» – трещины металлоконструкций"}, {"text": "П. 251, подп. «д» – недопустимые остаточные деформации"}], "correct": [2], "defects": [3], "phase": "Сопоставьте дефект и норму", "reference": [["ФНП № 461, п. 172 – остаточная деформация после испытания, выдержка", "172. Статические испытания мостового крана должны проводиться следующим образом.\n…\nПри наличии остаточной деформации, явившейся следствием испытания крана грузом, кран не должен допускаться к работе до выяснения специализированной организацией причин деформации и определения возможности его дальнейшей работы.\n…"], ["ФНП № 461, п. 251, подп. «д» – трещины и недопустимые деформации, выдержка", "251. Эксплуатирующая организация не должна допускать ПС в работу, если при проверке установлено, что:\n…\nд) на ПС выявлены технические неисправности:\nтрещины или остаточные деформации металлоконструкций (последние выше допустимых пределов);\n…"]], "hint": "Для фото 3 проверьте, какое ограничение в норме относится к остаточным деформациям. Одного изменения внешнего вида недостаточно для оценки допустимости.", "hints": {"0": "Пункт об остаточной деформации после испытания связан с определенными условиями. Проверьте, указаны ли такие условия в этой ситуации.", "1": "Сравните видимые признаки трещины и остаточной деформации. Учитывайте заданное превышение допустимых пределов.", "2": "Для фото 3 проверьте, какое ограничение в норме относится к остаточным деформациям. Одного изменения внешнего вида недостаточно для оценки допустимости."}, "responses": {"0": ["Проверьте условия применения нормы", "Пункт об остаточной деформации после испытания связан с определенными условиями. Проверьте, указаны ли такие условия в этой ситуации."], "1": ["Проверьте условия применения нормы", "Сравните видимые признаки трещины и остаточной деформации. Учитывайте заданное превышение допустимых пределов."], "2": ["Дефект соотнесен с применимым требованием", "Раскосы: п. 251, подп. «д», относится к остаточным деформациям выше допустимых пределов. По фотографии величину превышения не измерить: нужны замеры и сравнение с документацией. Требование применяют при превышении допустимых пределов; это устанавливают по результатам оценки. До оценки состояния и устранения причин кран к работе не допускают."], "": ["Выберите ответ", "Выберите одно требование для показанного повреждения."]}}], "id": "kozlovoy-kran", "actSections": [["Склад хранения готовой продукции с козловым краном", [["3", "Наличие трещины по сварному соединению", "п. 251 ФНП ПС (Приказ Ростехнадзора от 26.11.2020 № 461"], ["4", "Наличие деформации стяжки между опорами", "п. 172 ФНП ПС (Приказ Ростехнадзора от 26.11.2020 № 461"], ["5", "Наличие деформации металлических раскосов ", "п. 251, подп. «д», ФНП ПС (Приказ Ростехнадзора от 26.11.2020 № 461"]]]]};
+const byId = (id) => document.getElementById(id);
+const scene = byId('scene');
+const point = byId('point');
+const choices = byId('choices');
+const feedback = byId('feedback');
+const submit = byId('check');
+const next = byId('next');
+const record = byId('record');
+const toast = byId('record-toast');
+let toastTimer;
+const notice = byId('notice');
+let sceneIndex = 0;
+let taskIndex = 0;
+let answered = false;
+const completed = new Set();
+const found = new Set();
+const viewedPoints = new Set();
+const attempts = new Map();
+const optionOrders = new Map();
+const practiceStorageKey = 'inspection-kozlovoy-kran-v3-three-questions';
+function savePractice() {
+  try { localStorage.setItem(practiceStorageKey, JSON.stringify({
+    viewedPoints: [...viewedPoints], attempts: [...attempts], completed: [...completed], reviews: [...reviews], optionOrders: [...optionOrders]
+  })); } catch { /* Practice remains available when browser storage is unavailable. */ }
+}
+function restorePractice() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(practiceStorageKey) || 'null');
+    if (!saved || !Array.isArray(saved.attempts) || !Array.isArray(saved.completed) || !Array.isArray(saved.reviews) || !Array.isArray(saved.viewedPoints)) return;
+    for (const key of saved.viewedPoints) if (typeof key === 'string') viewedPoints.add(key);
+    for (const entry of Array.isArray(saved.optionOrders) ? saved.optionOrders : []) {
+      if (!Array.isArray(entry) || entry.length !== 2) continue;
+      const [index, order] = entry;
+      if (Number.isInteger(index) && data.tasks[index]?.options && Array.isArray(order) && order.length === data.tasks[index].options.length && new Set(order).size === order.length && order.every(id => Number.isInteger(id) && id >= 0 && id < order.length)) optionOrders.set(index, order);
+    }
+    for (const entry of saved.attempts) {
+      if (!Array.isArray(entry) || entry.length !== 2) continue;
+      const [index, record] = entry;
+      if (Number.isInteger(index) && data.tasks[index] && record && Number.isInteger(record.count) && record.count > 0 && typeof record.firstCorrect === 'boolean' && ['none','hint','review'].includes(record.help)) attempts.set(index, record);
+    }
+    for (const entry of saved.reviews) {
+      if (!Array.isArray(entry) || entry.length !== 2) continue;
+      const [index, response] = entry;
+      if (Number.isInteger(index) && data.tasks[index] && Array.isArray(response) && response.length === 2 && response.every(value => typeof value === 'string')) reviews.set(index, successfulResponse(index));
+    }
+    for (const index of saved.completed) {
+      if (Number.isInteger(index) && data.tasks[index] && reviews.has(index) && attempts.has(index)) {
+        completed.add(index);
+        data.tasks[index].defects.forEach(defect => found.add(defect));
+      }
+    }
+  } catch { /* Invalid or unavailable saved state does not prevent practice. */ }
+}
+function trackAttempt(index, correct) {
+  const record = attempts.get(index) || { count: 0, firstCorrect: correct, help: 'none' };
+  record.count += 1;
+  attempts.set(index, record);
+  savePractice();
+}
+function renderSkills() {
+  const container = byId('skills-summary');
+  container.replaceChildren();
+  const first = [...completed].filter(index => attempts.get(index)?.firstCorrect).length;
+  const hinted = completed.size - first;
+  for (const [title, text, assessed] of [
+    ['Распознавание дефектов', 'Три фотографии: дефекты распознаются при сопоставлении с нормами.', true],
+    ['Применение норм', 'Три задания на разграничение условий п. 172 и п. 251.', true],
+    ['Принятие решений', 'Решение о допуске разобрано в комментариях. Отдельный ответ на этот навык не требовался.', false]
+  ]) {
+    const card = element('section', '', 'skill-card');
+    card.append(element('h4', title), element('p', text));
+    if (assessed) {
+      const bar = element('div', '', 'skill-bar');
+      bar.setAttribute('aria-hidden', 'true');
+      for (const [count, className] of [[first,'independent'],[hinted,'hinted']]) {
+        const segment = element('span', '', className);
+        segment.style.width = (count / data.tasks.length * 100) + '%';
+        bar.append(segment);
+      }
+      card.append(bar, element('p', 'Сразу: ' + first + ' из 3 · После подсказки: ' + hinted));
+    }
+    container.append(card);
+  }
+}
+
+const defectTotal = new Set(data.tasks.flatMap(task => task.defects)).size;
+byId('current-title').textContent = byId('title').textContent;
+
+function updateCurrent() {
+  byId('current-status').textContent = 'Задания ' + completed.size + '/' + data.tasks.length +
+    ' · Дефекты ' + found.size + '/' + defectTotal;
+  byId('current-bar').max = data.tasks.length;
+  byId('current-bar').value = completed.size;
+}
+const resize = () => window.parentIFrame?.size?.();
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function sizePhotos() { if (!byId('exercise').hidden) byId('evidence').style.removeProperty('height'); }
+
+function fitTask() { if (!byId('exercise').hidden) sizePhotos(); }
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(fitTask).observe(byId('task-content'));
+}
+
+function image(src, alt, selectable = false) {
+  const button = element('button', '', 'photo-view');
+  button.type = 'button';
+  button.setAttribute('aria-label', (selectable ? 'Выбрать фото. ' : 'Увеличить фотографию. ') + alt);
+  if (selectable) button.setAttribute('aria-pressed', 'false');
+  const node = element('img');
+  node.src = src;
+  node.alt = alt;
+  node.addEventListener('load', () => {
+    fitTask();
+    resize();
+  });
+  button.append(node, element('span', selectable ? 'Выбрать фото' : 'Увеличить'));
+  if (selectable) return button;
+  button.addEventListener('click', event => {
+    event.preventDefault();
+    showPhoto(src, alt);
+  });
+  return button;
+}
+
+function showPhoto(src, alt) {
+  byId('large-image').src = src;
+  byId('large-image').alt = alt;
+  byId('image-caption').textContent = alt;
+  byId('image-dialog').showModal();
+}
+
+let repositionHint = () => {};
+
+function fitScene() {
+  if (byId('intro').hidden) return;
+  const space = scene.parentElement;
+  const width = Math.max(0, Math.min(space.clientWidth, space.clientHeight * 16 / 9));
+  if (Math.abs(scene.getBoundingClientRect().width - width) > 1) {
+    scene.style.width = width + 'px';
+  }
+  if (!point.hidden) repositionHint();
+}
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(fitScene).observe(scene.parentElement);
+}
+
+function findHintPosition(bounds, anchor, width, height, obstacles) {
+  const inset = 6;
+  const gap = 7;
+  const centerX = (anchor.left + anchor.right - width) / 2;
+  const centerY = (anchor.top + anchor.bottom - height) / 2;
+  const minX = bounds.left + inset;
+  const maxX = bounds.right - width - inset;
+  const minY = bounds.top + inset;
+  const maxY = bounds.bottom - height - inset;
+  if (maxX < minX || maxY < minY) return null;
+  const xValues = [minX, maxX, centerX];
+  const yValues = [minY, maxY, centerY];
+  for (const rect of obstacles) {
+    xValues.push(rect.left - width - gap, rect.right + gap);
+    yValues.push(rect.top - height - gap, rect.bottom + gap);
+  }
+  let nearest = null;
+  let bestDistance = Infinity;
+  for (const x of xValues) {
+    const left = Math.max(minX, Math.min(maxX, x));
+    for (const y of yValues) {
+      const top = Math.max(minY, Math.min(maxY, y));
+      const collides = obstacles.some(rect =>
+        left < rect.right + gap && left + width > rect.left - gap &&
+        top < rect.bottom + gap && top + height > rect.top - gap);
+      if (collides) continue;
+      const distance = Math.hypot(left - centerX, top - centerY);
+      if (distance >= bestDistance) continue;
+      bestDistance = distance;
+      nearest = {left, top};
+    }
+  }
+  return nearest;
+}
+
+function renderScene() {
+  const current = data.scenes[sceneIndex];
+  const illustration = element('img');
+  illustration.src = current.image;
+  illustration.alt = current.alt;
+  illustration.width = 1920;
+  illustration.height = 1080;
+  scene.replaceChildren(illustration, point);
+  illustration.addEventListener('load', fitScene);
+  point.hidden = true;
+  let hovered = null;
+  let focused = null;
+
+  function showPoint(pin, name, hint) {
+    scene.querySelectorAll('.pin').forEach(marker => { marker.dataset.active = String(marker === pin); });
+    if (pin) {
+      viewedPoints.add(pin.dataset.pointKey);
+      pin.dataset.unseen = 'false';
+      pin.querySelector('.question-mark').hidden = true;
+      savePractice();
+    }
+    point.hidden = !pin;
+    if (!pin) return;
+    scene.append(point);
+    point.replaceChildren(element('strong', name), element('span', hint));
+    const bounds = scene.getBoundingClientRect();
+    const anchor = pin.getBoundingClientRect();
+    const width = point.offsetWidth;
+    const height = point.offsetHeight;
+    const obstacles = [...scene.querySelectorAll('.pin'), ...scene.parentElement.querySelectorAll('.scene-controls button')]
+      .map(control => control.getBoundingClientRect());
+    const position = findHintPosition(bounds, anchor, width, height, obstacles);
+    if (!position) {
+      byId('point-slot').append(point);
+      return;
+    }
+    point.style.left = position.left - bounds.left + 'px';
+    point.style.top = position.top - bounds.top + 'px';
+  }
+
+  function restorePoint() {
+    const active = hovered || focused;
+    showPoint(active?.pin, active?.name, active?.hint);
+  }
+
+  repositionHint = restorePoint;
+
+  for (const [x, y, name, hint, indices] of current.points) {
+    const pin = element('span', '', 'pin');
+    const wave = element('span', '', 'wave');
+    wave.setAttribute('aria-hidden', 'true');
+    const pointKey = sceneIndex + ':' + name;
+    const questionMark = element('span', '?', 'question-mark');
+    questionMark.setAttribute('aria-hidden', 'true');
+    questionMark.hidden = viewedPoints.has(pointKey);
+    pin.dataset.pointKey = pointKey;
+    pin.dataset.unseen = String(!viewedPoints.has(pointKey));
+    pin.append(wave, questionMark);
+    pin.tabIndex = 0;
+    pin.setAttribute('role', 'img');
+    const done = completed.size === data.tasks.length || (indices.length > 0 && indices.every(index => completed.has(index)));
+    pin.dataset.pointName = name;
+    pin.dataset.state = done ? 'done' : indices.length ? 'task' : 'hint';
+    pin.setAttribute('aria-label', name + (done ? ' – выполнено' : indices.length ? '' : ' – подсказка'));
+    pin.setAttribute('aria-describedby', 'point');
+    pin.style.setProperty('--x', x + '%');
+    pin.style.setProperty('--y', y + '%');
+    const entry = { pin, name, hint };
+    pin.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'mouse') return;
+      hovered = entry;
+      restorePoint();
+    });
+    pin.addEventListener('pointerleave', () => {
+      hovered = null;
+      restorePoint();
+    });
+    pin.addEventListener('focus', () => {
+      if (!pin.matches(':focus-visible')) return;
+      focused = entry;
+      restorePoint();
+    });
+    pin.addEventListener('blur', () => {
+      focused = null;
+      restorePoint();
+    });
+    pin.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      hovered = focused = null;
+      showPoint(null);
+    });
+    scene.append(pin);
+  }
+  fitScene();
+  resize();
+}
+
+const reviews = new Map();
+const referenceBlocksSeen = new Set();
+function successfulResponse(index) { const task = data.tasks[index]; return task.responses[task.correct.join(',')]; }
+
+function show(id, focusId) {
+  const main = document.querySelector('main');
+  const modal = byId('task-window');
+  const progress = byId('current-progress');
+  const exercise = byId('exercise');
+  main.dataset.view = id === 'exercise' ? 'intro' : id;
+  byId('intro').hidden = id === 'result';
+  byId('result').hidden = id !== 'result';
+  progress.hidden = id === 'intro';
+  byId('start').textContent = completed.size === data.tasks.length ? 'Посмотреть вопросы' : completed.size ? 'Продолжить осмотр' : 'Начать осмотр';
+  updateCurrent();
+  if (id === 'exercise') {
+    modal.insertBefore(progress, exercise);
+    exercise.hidden = false;
+    if (!modal.open) modal.showModal();
+  } else {
+    if (modal.open) modal.close();
+    exercise.hidden = true;
+    main.prepend(progress);
+  }
+  if (id === 'result') { renderSkills(); renderAct(); }
+  const focusTarget = byId(id === 'intro' ? 'start' : focusId);
+  focusTarget?.focus({preventScroll: true});
+  fitScene();
+  resize();
+}
+
+function shuffleIds(ids) {
+  const result = [...ids];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+function ensureOptionOrders() {
+  const validSeries = () => {
+    if (optionOrders.size !== data.tasks.length) return false;
+    const positions = data.tasks.map((task, index) => optionOrders.get(index)?.indexOf(task.correct[0]));
+    return positions.every(position => position >= 0) && new Set(positions).size > 1 && positions.join(',') !== '0,1,2' && positions.join(',') !== '2,1,0';
+  };
+  if (validSeries()) return;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    data.tasks.forEach((task, index) => optionOrders.set(index, shuffleIds(task.options.map((_, id) => id))));
+    if (validSeries()) { savePractice(); return; }
+  }
+  // A bounded fallback also avoids a predictable progression if randomness is unavailable.
+  data.tasks.forEach((task, index) => {
+    const order = shuffleIds(task.options.map((_, id) => id).filter(id => id !== task.correct[0]));
+    order.splice([1,0,2][index], 0, task.correct[0]);
+    optionOrders.set(index, order);
+  });
+  savePractice();
+}
+function optionEntries(index) {
+  ensureOptionOrders();
+  return optionOrders.get(index).map(id => ({option: data.tasks[index].options[id], id}));
+}
+
+function renderTask() {
+  if (byId('single-inspection-layout')) byId('task-content').append(byId('evidence'));
+  const task = data.tasks[taskIndex];
+  byId('exercise').removeAttribute('data-compact');
+
+  byId('exercise').dataset.kind = task.matches ? 'matching' : task.sort ? 'sorting' : 'choice';
+  byId('exercise').dataset.layout = task.matches || task.options?.[0]?.image ? 'visual' : 'standard';
+  byId('task-content').scrollTop = 0;
+  submit.textContent = task.reading ? 'Изучить требования' : 'Проверить ответ';
+  byId('norms').textContent = 'Нормативная справка';
+  byId('norms').hidden = task.reading || (!task.reference?.length);
+  byId('step').textContent = task.phase + ' · ' + (taskIndex + 1) + ' из ' + data.tasks.length;
+  byId('task-title').textContent = task.title;
+  byId('context').textContent = task.context || '';
+  byId('context').hidden = !task.context;
+  const evidence = byId('evidence');
+  evidence.replaceChildren(...(task.images || []).map(([src, alt]) => image(src, alt)));
+  evidence.hidden = !task.images;
+
+
+  feedback.replaceChildren();
+  answered = false;
+  next.hidden = true;
+  submit.hidden = false;
+  choices.disabled = false;
+  byId('previous-task').hidden = taskIndex === 0;
+  choices.replaceChildren(element('legend', task.instruction ||
+    (task.sort ? 'Распределите пункты по двум областям' : task.matches ? 'Сопоставьте фото и норму' : task.multiple ? 'Выберите все подходящие варианты' : 'Выберите один вариант')));
+  if (task.sort) {
+    const table = element('table', '', 'task-standards');
+    table.setAttribute('aria-label', 'Выдержки из ФНП № 461');
+    for (const [index, [, text]] of task.reference.entries()) {
+      const row = table.insertRow();
+      const heading = element('th', task.sort[index]);
+      heading.scope = 'row';
+      row.append(heading);
+      row.insertCell().textContent = text;
+    }
+    choices.append(table);
+  }
+  const options = element('div', '', task.options?.[0]?.image ? 'options photos' : 'options');
+  if (task.reading) {
+    choices.replaceChildren(element('p', 'Откройте требования, сопоставьте размеры с конструкцией площадки и завершите осмотр.'));
+  } else if (task.sort) {
+    options.className = 'options sorting';
+    task.sort.forEach((text, index) => {
+      const row = element('label', '', 'sort-card');
+      row.append(element('span', text));
+      const select = element('select');
+      select.setAttribute('aria-label', text + ' – область');
+      select.append(new Option('Выберите область', ''), ...task.labels.map((label, i) => new Option(label, i)));
+      row.append(select);
+      options.append(row);
+    });
+  } else if (task.matches) {
+    task.matches.forEach(([src, alt], index) => {
+      const row = element('div', '', 'match');
+      const select = element('select');
+      select.setAttribute('aria-label', 'Вариант для фото ' + (index + 1));
+      select.append(new Option('Выберите вариант', ''), ...task.labels.map((label, i) => new Option(label, i)));
+      const assignment = element('span', 'Область не выбрана', 'photo-assignment');
+      const zoom = element('button', 'Увеличить', 'match-zoom');
+      zoom.type = 'button';
+      zoom.setAttribute('aria-label', 'Увеличить фотографию. ' + alt);
+      zoom.addEventListener('click', () => showPhoto(src, alt));
+      if (task.drag) {
+        select.hidden = true;
+        row.append(image(src, alt, true), select, assignment, zoom);
+      } else {
+        row.append(image(src, alt), select);
+      }
+      options.append(row);
+    });
+  } else {
+    optionEntries(taskIndex).forEach(({option, id: index}) => {
+      const label = element('label', '', option.image ? 'option photo' : 'option');
+      const input = element('input');
+      input.type = task.multiple ? 'checkbox' : 'radio';
+      input.name = 'option';
+      input.value = index;
+      label.append(input, element('span', option.text));
+      if (option.image) label.append(image(option.image, option.alt));
+      options.append(label);
+    });
+  }
+  if (task.drag) {
+    const zones = element('div', '', 'dropzones');
+    zones.dataset.count = task.labels.length;
+    if (task.matches) {
+      const hint = element('p', 'Можно также нажать на фото, а затем на область переноса.', 'sort-access-hint');
+      choices.append(hint);
+    }
+    const rows = [...options.children];
+    const selects = rows.map(row => row.querySelector('select'));
+    let selectedCard;
+    function selectCard(item) {
+      rows[selectedCard]?.querySelector('.photo-view')?.setAttribute('aria-pressed', 'false');
+      selectedCard = item;
+      rows[item]?.querySelector('.photo-view')?.setAttribute('aria-pressed', 'true');
+      zones.toggleAttribute('data-ready', item !== undefined);
+    }
+    const assign = (item, index) => {
+      selectCard(undefined);
+      selects[item].value = String(index);
+      selects[item].dispatchEvent(new Event('change', {bubbles: true}));
+    };
+    const updateZones = () => {
+      [...zones.children].forEach((zone, index) => {
+        const assigned = selects.map((select, item) => select.value === String(index) ?
+          'Фото ' + (item + 1) : '').filter(Boolean);
+        zone.querySelector('small').textContent = assigned.join(', ') || 'Перенесите сюда';
+        zone.toggleAttribute('data-filled', assigned.length > 0);
+      });
+      selects.forEach((select, index) => {
+        rows[index].querySelector('.photo-assignment').textContent = select.value === '' ? 'Область не выбрана' : (task.dropLabels || task.labels)[Number(select.value)];
+      });
+    };
+    rows.forEach((row, index) => {
+      const handle = row.querySelector('.photo-view');
+      handle.dataset.drag = '';
+      handle.draggable = false;
+      handle.style.touchAction = 'none';
+      let gesture = null;
+      let movingCard;
+      function clearDrag() {
+        movingCard?.remove();
+        movingCard = undefined;
+        gesture = null;
+        handle.removeAttribute('data-picked-up');
+        for (const zone of zones.children) zone.classList.remove('drag-over');
+      }
+      let suppressClick = false;
+      handle.addEventListener('pointerdown', event => {
+        suppressClick = false;
+        if (answered || event.button !== 0 || event.target.closest('select')) return;
+        gesture = {id: event.pointerId, x: event.clientX, y: event.clientY, moved: false};
+        const rect = handle.getBoundingClientRect();
+        gesture.offsetX = event.clientX - rect.left;
+        gesture.offsetY = event.clientY - rect.top;
+        gesture.width = rect.width;
+        handle.setPointerCapture(event.pointerId);
+      });
+      handle.addEventListener('pointermove', event => {
+        if (!gesture || gesture.id !== event.pointerId) return;
+        if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 6) gesture.moved = true;
+        if (!gesture.moved) return;
+        event.preventDefault();
+        const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.dropzone');
+        for (const zone of zones.children) zone.classList.toggle('drag-over', zone === target);
+        handle.setAttribute('data-picked-up', '');
+        if (task.matches) {
+          if (!movingCard) {
+            selectCard(undefined);
+            movingCard = element('div', '', 'moving-rule moving-photo');
+            const thumbnail = handle.querySelector('img').cloneNode();
+            thumbnail.alt = '';
+            movingCard.append(thumbnail, element('span', 'Фото ' + (index + 1)));
+            movingCard.setAttribute('aria-hidden', 'true');
+            movingCard.style.width = gesture.width + 'px';
+            byId('task-window').append(movingCard);
+          }
+          movingCard.style.left = event.clientX - gesture.offsetX + 'px';
+          movingCard.style.top = event.clientY - gesture.offsetY + 'px';
+        }
+      });
+      handle.addEventListener('pointerup', event => {
+        if (!gesture || gesture.id !== event.pointerId) return;
+        const moved = gesture.moved;
+        const target = moved && document.elementFromPoint(event.clientX, event.clientY)?.closest('.dropzone');
+        suppressClick = moved;
+        clearDrag();
+        if (target && zones.contains(target)) assign(index, [...zones.children].indexOf(target));
+      });
+      function cancelDrag(event) {
+        if (gesture?.id === event.pointerId) clearDrag();
+      }
+      handle.addEventListener('pointercancel', cancelDrag);
+      handle.addEventListener('lostpointercapture', cancelDrag);
+      handle.addEventListener('click', event => {
+        if (!suppressClick || event.detail === 0) return;
+        suppressClick = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
+      if (task.matches) handle.addEventListener('click', () => {
+        if (!answered) selectCard(selectedCard === index ? undefined : index);
+      });
+      selects[index].addEventListener('change', updateZones);
+    });
+    task.labels.forEach((label, index) => {
+      const zone = element('div', '', 'dropzone');
+      zone.append(element('strong', task.dropLabels?.[index] || label), element('small', 'Перенесите сюда'));
+      if (task.matches) {
+        const target = element('button', label, 'zone-target');
+        target.type = 'button';
+        zone.firstChild.replaceWith(target);
+        zone.addEventListener('click', event => {
+          if (selectedCard === undefined || answered || event.target.closest('.sort-handle')) return;
+          assign(selectedCard, index);
+        });
+      }
+      zone.addEventListener('dragover', event => {
+        if (answered) return;
+        event.preventDefault();
+        zone.classList.add('drag-over');
+      });
+      zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+      zone.addEventListener('drop', event => {
+        event.preventDefault();
+        zone.classList.remove('drag-over');
+        if (answered) return;
+        const raw = event.dataTransfer.getData('text/plain');
+        if (!/^\d+$/.test(raw)) return;
+        const item = Number(raw);
+        if (!selects[item]) return;
+        assign(item, index);
+        updateZones();
+      });
+      zones.append(zone);
+    });
+    options.append(zones);
+  }
+  if (task.options?.length > 1 && !task.multiple && !task.options[0].image &&
+      task.options.reduce((sum, option) => sum + option.text.length, 0) > 250) {
+    options.classList.add('long-choices');
+    const pager = element('div', '', 'choice-pager');
+    const previous = element('button', 'Предыдущий');
+    const label = element('span');
+    const following = element('button', 'Следующий');
+    previous.type = following.type = 'button';
+    let current = 0;
+    const renderPage = () => {
+      [...options.children].forEach((row, index) => {
+        row.toggleAttribute('data-current', index === current);
+      });
+      label.textContent = 'Вариант ' + (current + 1) + ' из ' + task.options.length;
+      previous.disabled = current === 0;
+      following.disabled = current === task.options.length - 1;
+      fitTask();
+    };
+    previous.addEventListener('click', () => { current -= 1; renderPage(); });
+    following.addEventListener('click', () => { current += 1; renderPage(); });
+    pager.append(previous, label, following);
+    choices.append(pager);
+    renderPage();
+  }
+  if (!task.reading) {
+    const zones = options.querySelector('.dropzones');
+    if (zones) options.removeChild(zones);
+    choices.append(options);
+    if (zones) choices.append(zones);
+  }
+  if (task.images && !task.matches && !task.sort) {
+    const layout = element('div', '', 'single-inspection-layout');
+    layout.id = 'single-inspection-layout';
+    layout.append(evidence, options);
+    choices.append(layout);
+  }
+  show('exercise', 'task-title');
+  byId('task-content').scrollTop = 0;
+  byId('review-again').hidden = !reviews.has(taskIndex);
+  if (completed.has(taskIndex)) {
+    next.textContent = taskIndex === data.tasks.length - 1 && completed.size === data.tasks.length ? 'Итог осмотра' : 'Далее';
+    next.hidden = false;
+    submit.textContent = task.reading ? 'Изучить требования' : 'Ответить еще раз';
+    if (!task.reading) submit.hidden = true;
+
+  }
+  requestAnimationFrame(() => {
+    fitTask();
+    if (!referenceBlocksSeen.has('gantry') && task.reference?.length) { referenceBlocksSeen.add('gantry'); openReference(); }
+  });
+}
+
+function clearAnswerColors() {
+  for (const field of choices.querySelectorAll('input, select')) {
+    const row = field.parentElement;
+    delete row.dataset.answer;
+    field.removeAttribute('aria-invalid');
+    row.querySelector('.answer-status')?.remove();
+  }
+}
+
+function paintAnswers(task) {
+  const fields = [...choices.querySelectorAll(task.matches || task.sort ? 'select' : 'input')];
+  fields.forEach((field, index) => {
+    const row = field.parentElement;
+    let state = '';
+    if (task.matches || task.sort) {
+      state = field.value === '' ? 'missed' : Number(field.value) === task.correct[index] ? 'correct' : 'wrong';
+    } else if (field.checked) {
+      state = task.correct.includes(Number(field.value)) ? 'correct' : 'wrong';
+    } else if (task.multiple && task.correct.includes(Number(field.value))) {
+      state = 'missed';
+    }
+    if (!state) return;
+    row.dataset.answer = state;
+    field.setAttribute('aria-invalid', String(state !== 'correct'));
+    const caption = state === 'correct' ? 'Верно' : state === 'wrong' ? 'Перепроверьте' : 'Пропущено';
+    row.append(element('span', caption, 'answer-status'));
+  });
+}
+
+choices.addEventListener('change', () => {
+  if (!answered) submit.hidden = false;
+  if (!answered) {
+    clearAnswerColors();
+
+
+    feedback.replaceChildren();
+  
+    fitTask();
+    resize();
+  }
+});
+
+byId('answer-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (answered) return;
+  const task = data.tasks[taskIndex];
+  if (task.reading) { openReference(); return; }
+  const values = [...choices.querySelectorAll(task.matches || task.sort ? 'select' : 'input:checked')].map(field => field.value);
+  if (!task.matches && !task.sort) values.sort((a, b) => Number(a) - Number(b));
+  const complete = values.length > 0 && values.every(value => value !== '');
+  if (!complete) {
+    feedback.dataset.result = 'hint';
+    const heading = element('strong', 'Сначала заполните ответ');
+    heading.id = 'answer-heading';
+    feedback.replaceChildren(heading, element('span', task.matches || task.sort ? 'Выберите значение для каждого соответствия.' : 'Выберите вариант ответа, затем нажмите «Проверить ответ».'));
+    byId('answer-next').hidden = true;
+
+    byId('answer-return').textContent = 'К вопросу';
+    byId('answer-dialog').showModal();
+    byId('answer-return').focus({preventScroll: true});
+    return;
+  }
+  const correct = complete && values.length === task.correct.length &&
+    values.every((value, index) => Number(value) === task.correct[index]);
+  feedback.dataset.result = correct ? 'correct' : 'retry';
+  clearAnswerColors();
+  trackAttempt(taskIndex, correct);
+  if (correct) paintAnswers(task);
+  const response = task.responses[values.join(',')];
+  if (correct) reviews.set(taskIndex, response);
+  if (correct) {
+    answered = true;
+    completed.add(taskIndex);
+    renderScene();
+    task.defects.forEach(defect => found.add(defect));
+    updateCurrent();
+    if (task.defects.length) window.inspectionProgress.update(data.id, task.defects);
+    choices.disabled = false;
+    choices.querySelectorAll('input, select').forEach(field => { field.disabled = true; });
+    submit.hidden = true;
+    next.textContent = taskIndex === data.tasks.length - 1 && completed.size === data.tasks.length ? 'Итог осмотра' : 'Далее';
+    next.hidden = false;
+  }
+  byId('review-again').hidden = !correct || !reviews.has(taskIndex);
+  savePractice();
+  if (correct) displayReview(response, 'correct');
+  else displayHint(task, values);
+  fitTask();
+  resize();
+});
+
+function renderAct() {
+  const content = byId('act-preview');
+  content.replaceChildren();
+  for (const [section, records] of data.actSections) {
+    content.append(element('h3', section));
+    const table = element('table', '', 'act-example');
+    const header = table.createTHead().insertRow();
+    for (const label of ['№п/п', 'Перечень выявленных несоответствий (недостатков)', 'Номер пункта и наименование документа, требования которого нарушены']) {
+      const cell = element('th', label);
+      cell.scope = 'col';
+      header.append(cell);
+    }
+    const body = table.createTBody();
+    for (const record of records) {
+      const row = body.insertRow();
+      record.forEach(value => { row.insertCell().textContent = value; });
+    }
+    content.append(table);
+  }
+}
+
+function appendReferences(container, task, compact = false) {
+  const references = task.reference || [];
+  const blocks = references.map(([title, text]) => {
+    const block = element('section', '', 'normative-excerpt');
+    block.append(element('h3', title), element('p', text));
+    return block;
+  });
+  if (!compact || blocks.length < 2) {
+    container.append(...blocks);
+    return;
+  }
+  const navigation = element('div', '', 'normative-navigation');
+  navigation.setAttribute('role', 'group');
+  navigation.setAttribute('aria-label', 'Пункты нормативной справки');
+  const numbers = references.map(([title]) => title.match(/п\.\s*(\d+)/)?.[1] || '');
+  const buttons = references.map(([title], index) => {
+    const number = numbers[index];
+    const duplicate = number && numbers.filter(value => value === number).length > 1;
+    const detail = duplicate ? ' · ' + title.split(',').at(-1).trim() : '';
+    const button = element('button', number ? 'П. ' + number + detail : title);
+    button.type = 'button';
+    button.setAttribute('aria-label', title);
+    button.addEventListener('click', () => select(index));
+    return button;
+  });
+  function select(index) {
+    blocks.forEach((block, current) => { block.hidden = current !== index; });
+    buttons.forEach((button, current) => { button.setAttribute('aria-pressed', String(current === index)); });
+    resize();
+  }
+  navigation.append(...buttons);
+  container.append(navigation, ...blocks);
+  select(0);
+}
+
+function collapseReference() {
+  const dialog = byId('reference-dialog');
+  const source = dialog.getBoundingClientRect();
+  dialog.close();
+  const button = byId('norms');
+  const target = button.getBoundingClientRect();
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const moving = element('div', 'Нормативная справка', 'reference-flight');
+    moving.setAttribute('aria-hidden', 'true');
+    Object.assign(moving.style, {left: source.left + 'px', top: source.top + 'px',
+      width: source.width + 'px', height: source.height + 'px'});
+    byId('task-window').append(moving);
+    const animation = moving.animate([
+      {transform: 'translate(0, 0) scale(1)', opacity: .7},
+      {transform: 'translate(' + (target.left - source.left) + 'px, ' + (target.top - source.top) + 'px) scale(' + target.width / source.width + ', ' + target.height / source.height + ')', opacity: .15}
+    ], {duration: 420, easing: 'ease-in-out'});
+    animation.finished.finally(() => moving.remove());
+    button.animate([{boxShadow:'0 0 0 0 #268bd880'}, {boxShadow:'0 0 0 8px #268bd800'}], {duration:700});
+  }
+  button.focus({preventScroll: true});
+}
+
+function openReference() {
+  const content = byId('reference-content');
+  content.replaceChildren();
+  appendReferences(content, data.tasks[taskIndex], true);
+  const dialog = byId('reference-dialog');
+  if (!dialog.open) dialog.showModal();
+  byId('reference-close').focus({preventScroll: true});
+}
+byId('norms').addEventListener('click', openReference);
+byId('reference-close').addEventListener('click', collapseReference);
+byId('reference-dialog').addEventListener('cancel', event => { event.preventDefault(); collapseReference(); });
+function makePager(items, label, className) {
+  const controls = element('div', '', 'rule-pager ' + className);
+  const previous = element('button', '‹');
+  const following = element('button', '›');
+  const counter = element('span');
+  previous.type = following.type = 'button';
+  previous.setAttribute('aria-label', 'Предыдущий фрагмент');
+  following.setAttribute('aria-label', 'Следующий фрагмент');
+  counter.setAttribute('aria-live', 'polite');
+  let position = 0;
+  const update = () => {
+    items.forEach((item, index) => item.toggleAttribute('data-current', index === position));
+    counter.textContent = label + ' ' + (position + 1) + ' из ' + items.length;
+    previous.disabled = position === 0;
+    following.disabled = position === items.length - 1;
+  };
+  previous.addEventListener('click', () => { position -= 1; update(); });
+  following.addEventListener('click', () => { position += 1; update(); });
+  controls.append(previous, counter, following);
+  update();
+  return controls;
+}
+
+function displayHint(task, values = []) {
+  const record = attempts.get(taskIndex);
+  if (record && record.help === 'none') record.help = 'hint';
+  savePractice();
+  feedback.dataset.result = 'hint';
+  const heading = element('strong', 'Посмотрите на ситуацию еще раз');
+  heading.id = 'answer-heading';
+  const text = task.hints?.[values[0]] || task.hint;
+  feedback.replaceChildren(heading, element('span', text));
+  byId('answer-next').hidden = true;
+
+  byId('answer-return').textContent = 'Попробовать еще раз';
+  const dialog = byId('answer-dialog');
+  dialog.dataset.mode = 'hint';
+  if (!dialog.open) dialog.showModal();
+  byId('answer-return').focus({preventScroll: true});
+}
+
+function displayReview([title, text], status) {
+  if (status !== 'correct') return;
+  feedback.dataset.result = status;
+  const heading = element('strong', title);
+  heading.tabIndex = -1;
+  if (data.tasks[taskIndex].sort) {
+    const parts = text.split('\n\n').map(part => element('p', part, 'review-part'));
+    feedback.replaceChildren(heading, ...parts);
+    if (parts.length > 1) feedback.append(makePager(parts, 'Комментарий', 'review-pager'));
+    else parts[0].setAttribute('data-current', '');
+  } else {
+    feedback.replaceChildren(heading, element('span', text));
+  }
+  const dialog = byId('answer-dialog');
+  appendReferences(feedback, data.tasks[taskIndex], true);
+  dialog.dataset.mode = 'review';
+  const correct = status === 'correct';
+  const button = byId('answer-next');
+  button.hidden = !correct;
+  button.textContent = next.textContent;
+  byId('answer-return').textContent = correct ? 'К вопросу' : 'Изменить ответ';
+  heading.id = 'answer-heading';
+  if (!dialog.open) dialog.showModal();
+  (correct ? button : byId('answer-return')).focus({preventScroll: true});
+}
+
+function advanceTask() {
+  if (!completed.has(taskIndex)) return;
+  if (taskIndex + 1 < data.tasks.length) {
+    taskIndex += 1;
+  } else {
+    const pending = data.tasks.findIndex((_, index) => !completed.has(index));
+    if (pending === -1) {
+      show('result', 'result-title');
+      return;
+    }
+    taskIndex = pending;
+  }
+  renderTask();
+}
+
+next.addEventListener('click', advanceTask);
+byId('answer-next').addEventListener('click', () => {
+  byId('answer-dialog').close();
+  advanceTask();
+});
+byId('answer-return').addEventListener('click', () => {
+  byId('answer-dialog').close();
+  (submit.hidden ? next : submit).focus({preventScroll: true});
+});
+byId('review-again').addEventListener('click', () => {
+  const response = reviews.get(taskIndex);
+  if (response) displayReview(response, 'correct');
+});
+byId('previous-task').addEventListener('click', () => {
+  if (taskIndex === 0) return;
+  taskIndex -= 1;
+  renderTask();
+});
+byId('start').addEventListener('click', () => {
+  referenceBlocksSeen.clear();
+  const pending = data.tasks.findIndex((_, index) => !completed.has(index));
+  taskIndex = Math.max(0, pending);
+  renderTask();
+});
+
+byId('switch-scene')?.addEventListener('click', (event) => {
+  sceneIndex = 1 - sceneIndex;
+  event.currentTarget.textContent = sceneIndex ? 'Снаружи котельной' : 'Внутри котельной';
+  renderScene();
+});
+
+function closeTask() {
+  byId('task-window').querySelector('.moving-rule')?.remove();
+  renderScene();
+  show('intro', 'title');
+}
+byId('return-to-scene').addEventListener('click', closeTask);
+byId('close-task').addEventListener('click', closeTask);
+byId('task-window').addEventListener('cancel', event => {
+  event.preventDefault();
+  closeTask();
+});
+
+function restart(message = '') {
+  taskIndex = 0;
+  sceneIndex = 0;
+  answered = false;
+  completed.clear();
+  reviews.clear();
+  found.clear();
+  attempts.clear();
+  optionOrders.clear();
+  viewedPoints.clear();
+  referenceBlocksSeen.clear();
+  savePractice();
+
+  const switchScene = byId('switch-scene');
+  if (switchScene) switchScene.textContent = 'Внутри котельной';
+  notice.textContent = message;
+  notice.hidden = !message;
+  renderScene();
+  show('intro', message ? 'notice' : 'title');
+}
+
+function notify(message) {
+  clearTimeout(toastTimer);
+  toast.textContent = message;
+  toast.hidden = false;
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+    toast.textContent = '';
+  }, 3000);
+}
+
+record.addEventListener('click', () => {
+  if (byId('result').hidden) return;
+  window.inspectionProgress.update(data.id, [], true);
+  restart();
+  notify('Замечания внесены в акт');
+});
+restorePractice();
+renderScene();
+show('intro', 'title');
+</script>
+</body>
+</html>
