@@ -1,0 +1,29 @@
+{
+  "approved_on": "2026-11-28",
+  "entry": "kotelnaya.html",
+  "source": "gotovye-interaktivy-v10/kotelnaya-practice.html",
+  "files": {
+    ".DS_Store": "25298df8956e7f1d624693ea0ca4d6818bc6ae373f7ab6f0eaf0521ed58a821c",
+    "README.md": "8202a1b33f4db412fc1fc6400f1f7801e0f5b4a15da1054fe9fbae56a3abf39a",
+    "inspection-act-2026-11-29.docx": "713534b7d7e151104e2fb07c777999c2b8c95ed404d69df5a033af5d4fc5d214",
+    "inspection-assets/boiler-gas-corrosion.png": "b29855772d38e03e4ff6b758b8cc7a3108c32966b9ec101b11057e92dfefb4b6",
+    "inspection-assets/boiler-gas-support.png": "6ea552edf131b83147a82a474e07b7dcc2ec6b177a51ad673a4ff38352291972",
+    "inspection-assets/boiler-gas-valve.png": "7f07b3455a4f9c36f9c6686316a9c9e0843dd1dbe06db56dcd95f84c9bef5334",
+    "inspection-assets/boiler-gauge-expired.png": "b4489a76412b88fb8ab0d7ed05cd86947a5dc8be8239b35072555825570dc0a6",
+    "inspection-assets/boiler-gauge-glass.png": "83512d82442e0367eb09e48e108c387f5c47f3d04777db708b49d4390e234ee2",
+    "inspection-assets/boiler-gauge-offset.png": "17676eb8ade7d05ed024fe1fbb149b4e11d1067a5089475dfcfa57053068a3aa",
+    "inspection-assets/boiler-gauge-working.png": "634e64392034c22ea783a3c85770733d89b3d9ec5bbfa49814e9d81be251308a",
+    "inspection-assets/boiler-house-exterior.png": "7e01f1b4b1f364e5fb74e0ab404e46c48e1990e39b1b04b5b9387e61941d6646",
+    "inspection-assets/boiler-house-interior.png": "ca38e3689d6a3bccaa6faf1a0d931cd9cc5ed6a744cd89053800dd633f9fafe9",
+    "inspection-assets/boiler-lining.png": "6aba3d171a1d0e56a8b04d8697af8cea54fcca8ef0ef4febac5902314771d2ee",
+    "inspection-assets/boiler-pipeline-intro.jpg": "b5a78a85a818f772056d3aca17af2cdac5f5d4342e760189e3aa3ebf74a8457c",
+    "inspection-assets/boiler-platform-dimensions.png": "f1d6bef104c462eef80c8452a13344ae0ea8519c46746c0ef537991cfafdeb85",
+    "inspection-assets/boiler-vessel-anchor.jpg": "07075df310a1ebb485f8fe5378e36b5e8048a30ef5f5342a7d78c4261573087b",
+    "inspection-assets/boiler-vessel-coating.png": "059ff49f4ddd86bc28a6c4bcdfd229933395d3b7709889e86a01d4c54f443c25",
+    "inspection-assets/boiler-vessel-pitting.jpg": "da2ae40ce78cebb81bcb992cdef60758474deace95706df559c7731938f7f4ef",
+    "inspection-progress.css": "ff16e699856375b8449f1f4c94af38d690ec52b5a685f9e9cd56b3f16d499fbd",
+    "inspection-progress.js": "b7597270f7120ec3de499ee771d9003ca1bb40cc36ec81457fecb38e7d75b91b",
+    "kotelnaya.html": "8050cc3580142bf39acb34ef3168dcf76e1aa2ab22a730b75445db3219105386"
+  },
+  "updated_on": "2026-11-29"
+}

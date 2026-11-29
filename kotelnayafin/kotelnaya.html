@@ -1,0 +1,1436 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка котельной</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #1e293b; font: 14px/1.4 system-ui, sans-serif; }
+main { --frame-limit: min(560px, var(--panel-height, 75svh)); width: 100%; max-width: 720px; margin: auto; padding: 6px; display: flex; flex-direction: column; max-height: var(--frame-limit); }
+section { min-width: 0; border: 1px solid #d9e8f6; border-radius: 12px; padding: 12px; }
+h1, h2, p { margin: 0 0 8px; }
+h1 { color: #123b66; font-size: 19px; line-height: 1.25; }
+h2 { font-size: 17px; line-height: 1.3; }
+img { display: block; max-width: 100%; height: auto; }
+button, select, .download { font: inherit; }
+button, .download { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 11px; background: white; color: #1e293b; cursor: pointer; font-size: 13px; }
+.primary, .download { background: #16558a; border-color: #16558a; color: white; text-decoration: none; }
+:focus-visible { outline: 3px solid #16558a; outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; }
+#intro { flex: 0 1 auto; min-height: 0; height: auto; max-height: calc(var(--frame-limit) - 12px); display: flex; flex-direction: column; gap: 0; overflow: auto; }
+#intro h1 { flex: none; }
+#intro > p:not(.point) { flex: none; font-size: 13px; }
+.scene-note { color: #315a80; font-size: 12px !important; }
+.scene-space { display: flex; flex: none; width: min(100%, 440px, calc((var(--frame-limit) - 200px) * 1.3333)); aspect-ratio: 4 / 3; margin: 0 auto; align-items: center; justify-content: center; overflow: hidden; }
+.scene { position: relative; flex: none; aspect-ratio: 4 / 3; max-width: 100%; margin: 0; }
+.scene img { width: 100%; height: 100%; border-radius: 7px; }
+
+
+    .pin {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      transform: translate(-50%, -50%);
+      width: min(44px, 11%);
+      height: min(44px, 12.5%);
+      padding: 0;
+      min-height: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .pin::before, .pin::after, .pin .wave {
+      position: absolute;
+      inset: 0;
+      width: 50%;
+      height: 50%;
+      margin: auto;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .pin::before {
+      content: "";
+      background: #268bd8;
+      opacity: .49;
+    }
+    .pin::after, .pin .wave {
+      content: "";
+      border: 1px solid #268bd8;
+      animation: marker-wave 2.8s ease-out infinite;
+    }
+    .pin .wave { animation-delay: -1.4s; }
+    @keyframes marker-wave {
+      from { transform: scale(.85); opacity: .72; }
+      to { transform: scale(2.1); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pin::after, .pin .wave { display: none; }
+    }
+.point, .feedback { padding: 7px 9px; border-radius: 7px; background: #edf5fc; font-size: 13px; }
+#point { flex: none; margin: 6px 0 0; max-height: 65px; overflow: auto; }
+#notice { margin-bottom: 6px; }
+#exercise { flex: 0 1 auto; min-height: 0; height: min(410px, calc(var(--frame-limit) - 68px)); overflow: hidden; padding: 0; display: flex; flex-direction: column; }
+#exercise[data-layout="visual"] { height: min(460px, calc(var(--frame-limit) - 68px)); }
+.task-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 11px 12px 0; flex: 1; }
+#answer-form { display: contents; }
+#exercise .actions { flex: none; margin: 0; padding: 8px 12px; border-top: 1px solid #edf3f8; background: white; }
+.step { font-size: 12px; color: #475569; margin-bottom: 4px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+.options { display: grid; gap: 6px; }
+.option { display: flex; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; }
+.option:has(input:checked) { border-color: #16558a; background: #edf7ff; }
+input { margin: 0; accent-color: #16558a; }
+.photos { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); align-items: start; justify-content: start; gap: 7px; }
+.option.photo { display: grid; grid-template-columns: auto 1fr; width: fit-content; max-width: 100%; gap: 5px; padding: 6px; }
+.option.photo img { grid-column: 1 / -1; width: auto; height: auto; max-width: 100%; max-height: 125px; object-fit: contain; border-radius: 4px; }
+.evidence { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 7px; margin-bottom: 8px; }
+.evidence img { flex: 0 1 auto; width: auto; height: auto; max-width: calc(50% - 4px); max-height: 155px; object-fit: contain; border: 1px solid #d9e8f6; border-radius: 7px; padding: 4px; }
+.evidence img:only-child { max-width: 100%; }
+.match { display: grid; grid-template-columns: minmax(65px, 130px) minmax(0, 1fr); align-items: center; gap: 9px; padding: 5px 0; }
+.match img { width: auto; height: auto; max-width: 100%; max-height: 84px; justify-self: start; border: 1px solid #d9e8f6; padding: 3px; border-radius: 6px; }
+.match select { width: 100%; min-width: 0; min-height: 40px; font-size: 13px; color: inherit; border: 1px solid #cbd5e1; border-radius: 6px; background: white; }
+.feedback { margin: 8px 0; scroll-margin: 8px; }
+.feedback strong, .feedback span { display: block; }
+.feedback strong { margin-bottom: 3px; }
+.feedback[data-result="correct"] { background: #ecf7ff; color: #143f6a; }
+.feedback[data-result="retry"] { background: #fff4ed; color: #7c2d12; }
+#result { min-height: 0; max-height: calc(var(--frame-limit) - 68px); overflow: auto; }
+[hidden] { display: none !important; }
+@media (max-width: 420px) {
+  section { padding: 10px; }
+  h1 { font-size: 17px; } h2 { font-size: 16px; }
+  .task-content { padding: 10px 10px 0; }
+  .option.photo img { max-height: 100px; }
+  .evidence img { max-height: 135px; }
+  .match { grid-template-columns: minmax(65px, 95px) minmax(0, 1fr); }
+
+
+}
+
+
+/* Keep the full source image visible, with the controls outside it. */
+main[data-view="intro"] { max-width: min(720px, calc((var(--panel-height, 75svh) - 132px) * 1.777778 + 12px)); }
+#intro { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 0; overflow: visible; aspect-ratio: auto; max-height: none; }
+.intro-header { position: static; padding: 0 0 8px; background: none; }
+#intro .intro-header h1 { margin-bottom: 4px; font-size: 18px; }
+.intro-header p { margin: 0; color: #315a80; font-size: 12px; line-height: 1.35; }
+#intro .scene-space { width: 100%; height: auto; margin: 0; aspect-ratio: 16 / 9; }
+#intro .scene { width: 100%; height: 100%; aspect-ratio: 16 / 9; }
+#intro .scene img { width: 100%; height: 100%; border-radius: 0; clip-path: none; border-radius: 24px; }
+
+
+#point { position: absolute; z-index: 4; width: max-content; max-width: min(220px, calc(100% - 16px)); max-height: none; overflow: visible; padding: 6px 8px; margin: 0; background: #fff; border: 1px solid #d8e4ef; border-radius: 7px; color: #183b5d; box-shadow: 0 3px 10px #1d3d5a20; font-size: 12px; line-height: 1.35; pointer-events: none; }
+#point strong { display: block; margin-bottom: 2px; }
+.pin { z-index: 3; }
+@media (max-width: 420px) {
+  #intro .intro-header h1 { font-size: 16px; }
+  .intro-header p { font-size: 11px; }
+  #point { max-width: min(185px, calc(100% - 12px)); font-size: 11px; }
+
+}
+#choices .option[data-answer="correct"], .match[data-answer="correct"] { border: 1px solid #21824b; background: #edf9f0; }
+#choices .option[data-answer="wrong"], .match[data-answer="wrong"] { border: 1px solid #c74343; background: #fff0f0; }
+#choices .option[data-answer="missed"], .match[data-answer="missed"] { border: 1px dashed #af7316; background: #fff8e8; }
+.match[data-answer] { padding: 5px; border-radius: 7px; }
+.answer-status { display: block; color: #166534; font-size: 11px; line-height: 1.3; font-weight: 600; }
+[data-answer="wrong"] .answer-status { color: #a52626; }
+[data-answer="missed"] .answer-status { color: #805712; }
+.option.photo .answer-status { grid-column: 1 / -1; }
+.match .answer-status { grid-column: 2; }
+.feedback[data-result="correct"] { background: #edf9f0; color: #166534; }
+.feedback[data-result="retry"] { background: #fff2f0; color: #9c2929; }
+.record-toast { position: fixed; z-index: 20; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 10px 16px; border: 1px solid #d9e1e8; border-radius: 9px; background: #f7f9fcf5; box-shadow: 0 4px 20px #1e293b24; color: #24435e; font-size: 13px; text-align: center; pointer-events: none; }
+#act-download { padding-top: 8px; }
+
+
+/* A single frame size is used throughout each inspection. */
+main:not([data-view="intro"]) { height: var(--frame-limit); }
+#exercise, #exercise[data-layout="visual"] { height: auto; flex: 1; min-height: 0; }
+.task-content { overflow: visible; scrollbar-gutter: auto; }
+.task-content:has(#evidence:not([hidden])) { display: grid; grid-template-columns: minmax(140px, .85fr) minmax(0, 1.65fr); gap: 0 12px; align-content: start; }
+.task-content > .step { grid-column: 1 / -1; grid-row: 1; }
+.task-content > h2 { grid-column: 1 / -1; grid-row: 2; }
+.task-content > #context { grid-column: 1 / -1; grid-row: 3; }
+.task-content > #evidence { grid-column: 1; grid-row: 4; }
+.task-content > #choices { grid-column: 2; grid-row: 4; }
+.evidence { display: flex; align-items: start; flex-wrap: wrap; gap: 6px; }
+.photo-view { display: flex; flex-direction: column; align-items: center; gap: 3px; width: fit-content; max-width: 100%; min-height: 0; padding: 3px; border: 1px solid #d9e8f6; border-radius: 6px; background: #fff; color: #426687; cursor: zoom-in; }
+.photo-view img { display: block; width: auto; height: auto; max-width: 100%; max-height: 145px; object-fit: contain; border: 0; border-radius: 3px; padding: 0; }
+.photo-view span { font-size: 10px; line-height: 1.2; font-weight: 400; }
+.evidence .photo-view { flex: 0 1 auto; }
+.evidence .photo-view img { max-height: 155px; }
+.photos { grid-template-columns: repeat(2, minmax(0, max-content)); justify-content: start; }
+.option.photo { width: fit-content; align-self: start; gap: 4px; padding: 5px; }
+.option.photo .photo-view { grid-column: 1 / -1; justify-self: start; }
+.option.photo .photo-view img { max-height: 95px; }
+.match { grid-template-columns: minmax(65px, 105px) minmax(0, 1fr); gap: 8px; padding: 4px 0; }
+.match .photo-view img { max-height: 65px; }
+.match .answer-status { grid-column: 2; margin-top: -2px; }
+#result { flex: 1; }
+dialog { width: min(520px, calc(100% - 24px)); max-height: 85svh; border: 1px solid #cbddeb; border-radius: 12px; color: #1e293b; padding: 16px; overflow: auto; }
+dialog::backdrop { background: #e2e8f0bb; }
+dialog .feedback { margin: 0 0 10px; }
+dialog .feedback strong { font-size: 16px; }
+dialog .feedback span { font-size: 14px; }
+dialog .actions { padding: 0; }
+#image-dialog { width: fit-content; max-width: calc(100% - 24px); padding: 10px; }
+#image-dialog img { max-height: 65svh; width: auto; height: auto; max-width: 100%; object-fit: contain; }
+#image-caption { max-width: 65ch; font-size: 12px; margin-top: 6px; }
+#review { margin-left: auto; }
+@media (max-width: 560px) {
+ .task-content:has(#evidence:not([hidden])) { display: block; }
+ .evidence { margin-bottom: 6px; flex-wrap: nowrap; }
+ .evidence .photo-view img { max-height: 80px; }
+ .evidence .photo-view { max-width: calc(50% - 3px); }
+ .evidence .photo-view:only-child { max-width: 100%; }
+ .option.photo .photo-view img { max-height: 78px; }
+ .match .photo-view img { max-height: 54px; }
+ .match { grid-template-columns: minmax(60px, 84px) minmax(0, 1fr); }
+ .option { padding: 6px 7px; }
+ #exercise .actions { padding: 7px 10px; gap: 5px; }
+ #exercise .actions button { font-size: 12px; padding: 5px 8px; min-height: 36px; }
+ #review { margin-left: 0; }
+}
+#exercise[data-compact] .option { padding: 4px 6px; }
+#exercise[data-compact] .options { gap: 4px; }
+#exercise[data-compact] .task-content { padding-top: 7px; font-size: 13px; }
+#exercise[data-compact] .task-content h2 { font-size: 15px; margin-bottom: 5px; }
+#exercise[data-compact] .task-content p { margin-bottom: 5px; }
+#exercise[data-compact] .photo-view img { max-height: 58px; }
+#exercise[data-compact] .match .photo-view img { max-height: 44px; }
+
+
+.match { position: relative; }
+.match .answer-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.option.photo { position: relative; padding-bottom: 5px; }
+.option.photo .answer-status { position: absolute; bottom: 3px; left: 6px; }
+.option .answer-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Use the available question area while preserving each photograph's proportions. */
+#task-title:focus { outline: none; }
+#exercise .task-content { display: flex; flex-direction: column; }
+#choices { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#choices > legend { flex: none; }
+#choices > .options { flex: none; }
+#choices > .options.photos { flex: 1; min-height: 0; }
+.photos { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
+.option.photo { width: 100%; height: 100%; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; align-items: start; padding: 6px; gap: 5px; }
+.option.photo > .photo-view { align-self: center; justify-self: center; }
+#exercise .photo-view img { max-height: none; max-width: 100%; }
+#exercise .photo-view { flex: none; max-width: 100%; align-self: center; }
+#exercise[data-kind="matching"] #choices > .options { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 6px; }
+#exercise[data-kind="matching"] .match { grid-template-columns: minmax(70px, 36%) minmax(0, 1fr); min-height: 0; height: 100%; padding: 4px; }
+.match > .photo-view { justify-self: center; }
+.evidence { min-height: 0; margin: 0; justify-content: center; align-items: center; gap: 6px; }
+@media (min-width: 561px) {
+  #exercise .task-content:has(#evidence:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr); grid-template-rows: auto auto auto minmax(0, 1fr); align-content: stretch; gap: 0 16px; }
+  #exercise .task-content > #evidence { align-self: stretch; height: 100%; flex-direction: column; flex-wrap: nowrap; }
+  #exercise .task-content:has(#evidence:not([hidden])) > #choices { align-self: center; flex: none; }
+}
+@media (max-width: 560px) {
+  #exercise .task-content:has(#evidence:not([hidden])) { display: flex; }
+  #exercise .evidence { flex: none; flex-wrap: nowrap; width: 100%; padding-bottom: 5px; }
+  #exercise .evidence .photo-view { max-width: 100%; }
+  #exercise .task-content:has(#evidence:not([hidden])) > #choices { flex: 1; justify-content: center; }
+  #exercise .option.photo { padding: 5px; }
+}
+#exercise[data-compact] .photo-view img, #exercise[data-compact] .match .photo-view img { max-height: none; }
+
+
+#reference-dialog { width: min(680px, calc(100% - 24px)); }
+#reference-content { font-size: 14px; line-height: 1.5; }
+#reference-content h3 { font-size: 14px; color: #16558a; margin: 14px 0 5px; }
+#reference-content h3:first-child { margin-top: 0; }
+#reference-content p { white-space: pre-line; }
+.record-example { padding: 10px 12px; border-left: 3px solid #318ed0; background: #f1f7fc; }
+.dropzones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; flex: none; margin-bottom: 6px; }
+.dropzones[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dropzone { border: 1px dashed #87a9c8; border-radius: 7px; padding: 5px; min-height: 42px; background: #f4f9fe; font-size: 11px; color: #214b73; }
+.dropzone.drag-over { border: 2px solid #1470b7; background: #e1f1ff; }
+.dropzone small { display: block; font-size: 10px; color: #475569; }
+.options.sorting { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.sort-card { padding: 5px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; font-size: 12px; }
+.sort-card select { width: 100%; min-height: 32px; font-size: 12px; }
+.sort-card[data-answer="correct"] { background: #edf9f0; border-color: #21824b; }
+.sort-card[data-answer="wrong"] { background: #fff0f0; border-color: #c74343; }
+.sort-card[data-answer="missed"] { background: #fff8e8; border-color: #af7316; }
+[data-drag] { cursor: grab; user-select: none; }
+[data-drag]:active { cursor: grabbing; }
+[data-drag] img { -webkit-user-drag: none; }
+#norms { margin-left: auto; }
+@media (max-width: 560px) {
+ .options.sorting { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+ .sort-card { font-size: 11px; padding: 4px; }
+ .sort-card select { font-size: 11px; min-height: 30px; }
+ .dropzone { font-size: 10px; padding: 4px; }
+ .dropzone small { font-size: 9px; }
+ #exercise .actions { gap: 4px; }
+ #exercise .actions button { font-size: 11px; padding: 4px 7px; }
+ #reference-content { font-size: 13px; }
+}
+
+
+.sort-card .answer-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.choice-pager { display: none; }
+@media (max-width: 560px) {
+ .choice-pager { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin: 4px 0 7px; }
+ .choice-pager button { min-height: 32px; padding: 4px 6px; font-size: 11px; }
+ .choice-pager span { font-size: 11px; }
+ .long-choices > .option { display: none; }
+ .long-choices > .option[data-current] { display: flex; }
+}
+.act-example { width: 100%; border-collapse: collapse; font-size: 12px; }
+.act-example :is(td, th) { border: 1px solid #cbddeb; padding: 6px; text-align: left; vertical-align: top; white-space: pre-line; overflow-wrap: anywhere; }
+.act-example th { background: #edf7ff; }
+#task-window { width: min(880px, calc(100% - 16px)); height: min(700px, var(--frame-limit)); max-height: calc(100% - 16px); padding: 8px; overflow: hidden; }
+#task-window[open] { display: flex; flex-direction: column; }
+#task-window::backdrop { background: #172d4680; }
+#task-window #exercise { min-height: 0; }
+#task-window .task-content { overflow: auto; }
+#close-task { position: absolute; top: 7px; right: 7px; min-height: 32px; width: 32px; padding: 0; font-size: 20px; }
+#task-window .current-progress { padding-right: 42px; }
+.question-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; grid-column: 1 / -1; grid-row: 1; margin-bottom: 5px; }
+.question-tools .step { margin: 0; }
+.question-tools button { border-radius: 999px; background: #edf7ff; color: #16558a; min-height: 28px; padding: 3px 12px; margin: 0; }
+#exercise .actions { flex-direction: row-reverse; justify-content: space-between; }
+/* Hover indicates an open hint; green continues to mean completed questions. */
+.pin { cursor: help; border-radius: 50%; }
+.pin::before { transition: background .18s ease, opacity .18s ease, box-shadow .18s ease; }
+.pin[data-active="true"]::before { background: #155a96; opacity: .95; box-shadow: 0 0 0 3px #ffffffd9, 0 0 0 5px #268bd85c; }
+.pin[data-active="true"]::after, .pin[data-active="true"] .wave { animation-play-state: paused; opacity: 0; }
+.pin:focus-visible { outline: 2px solid #16558a; outline-offset: 2px; }
+.pin[data-state="done"]::before { background: #208253; }
+.pin[data-state="done"]::after, .pin[data-state="done"] .wave { display: none; }
+#return-to-scene { float: right; margin: 0 0 6px 8px; }
+.task-standards { border-collapse: collapse; width: 100%; font-size: 12px; margin-bottom: 8px; flex: none; }
+.task-standards :is(th, td) { border: 1px solid #cbddeb; padding: 5px; text-align: left; vertical-align: top; white-space: pre-line; }
+.task-standards th { background: #edf7ff; }
+@media (min-width: 561px) {
+  #exercise[data-kind="sorting"] .task-content > #choices { align-self: start; }
+}
+#intro .scene-space { position: relative; }
+.scene-controls {
+  position: absolute; inset: 8px 8px auto; z-index: 5;
+  display: flex; flex-wrap: wrap-reverse; gap: 5px; justify-content: end;
+  pointer-events: none;
+}
+.scene-controls button { pointer-events: auto; min-height: 34px; box-shadow: 0 2px 8px #132f4c35; }
+.scene-controls #start { order: 1; }
+#task-window #exercise { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+#task-window #task-content { min-height: 0; overflow: auto; }
+#task-window #exercise > .actions, #task-window #answer-form > .actions { position: relative; background: #fff; }
+.act-preview { margin-top: 12px; padding: 0; border: 0; }
+.act-preview h3 { margin: 12px 0 5px; font-size: 14px; }
+.act-preview table { margin-bottom: 8px; }
+@media (max-width: 420px) {
+  .scene-controls button { min-height: 30px; padding: 4px 7px; font-size: 11px; }
+  .scene-controls { inset: 5px 5px auto; }
+}
+#answer-dialog[open] { display: flex; flex-direction: column; max-height: calc(100% - 24px); overflow: hidden; }
+#answer-dialog .feedback { min-height: 0; overflow: auto; white-space: pre-line; }
+#answer-dialog .actions { flex: none; justify-content: space-between; }
+#exercise[data-kind="matching"] #choices > .match-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: auto; flex: none; gap: 10px;
+}
+#exercise[data-kind="matching"] .match-cards .match {
+  display: flex; flex-direction: column; align-items: stretch;
+  height: auto; padding: 6px; gap: 6px;
+  border: 1px solid #d9e8f6; border-radius: 9px;
+}
+#exercise .match-cards .photo-view { width: 100%; align-self: stretch; }
+#exercise .match-cards .photo-view img {
+  width: 100%; height: clamp(104px, 24svh, 200px); object-fit: contain;
+}
+.match-cards select { width: 100%; }
+.requirement-picker {
+  position: relative; min-height: 40px; padding: 7px 24px 7px 8px;
+  display: flex; align-items: center; border: 1px solid #92b6d2; border-radius: 7px;
+  color: #193e5c; background: #f5faff; font-size: 12px; line-height: 1.35;
+}
+.requirement-picker::after { content: '▾'; position: absolute; right: 8px; pointer-events: none; }
+.requirement-picker select { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.requirement-picker:focus-within { outline: 2px solid #16558a; outline-offset: 2px; }
+.reference-image { max-height: 210px; width: auto; margin: 0 auto 6px; border-radius: 6px; }
+
+@media (max-width: 560px) {
+  #exercise[data-kind="matching"] #choices > .match-cards { grid-template-columns: minmax(0, 1fr); }
+  #exercise .match-cards .photo-view img { height: clamp(140px, 30svh, 220px); }
+}
+#point-slot #point {
+  position: static; max-width: 100%; width: auto; margin: 5px 0 0;
+}
+#point { z-index: 6; }
+.measured-illustration, .zoom-illustration { position: relative; display: inline-block; }
+.measured-illustration > img, .zoom-illustration > img { display: block; }
+.dimension-layer { position: absolute; inset: 0; pointer-events: none; }
+.dimension-mark {
+  position: absolute; transform: translate(-50%, -50%);
+  white-space: nowrap; padding: 2px 4px; border: 1px solid #1d6ba5;
+  border-radius: 5px; background: #eef8ff; color: #123b60;
+  font: 600 10px/1.2 system-ui, sans-serif !important;
+  box-shadow: 0 1px 4px #1b426047;
+}
+.zoom-illustration .dimension-mark { font-size: clamp(10px, 2vw, 16px) !important; padding: 3px 6px; }
+.normative-excerpt { margin: 10px 0 0; padding: 9px 10px; border: 1px solid #c8dff0; background: #f3f9fe; border-radius: 8px; }
+.normative-excerpt h3 { font-size: 13px; color: #164b76; margin: 0 0 6px; }
+.normative-excerpt p { font-size: 13px; white-space: pre-line; line-height: 1.45; margin: 0; }
+.reference-guidance { color: #315e83; font-size: 13px; }
+.reference-flight { position: fixed; z-index: 25; pointer-events: none; transform-origin: top left; background: #edf7ff; border: 1px solid #268bd8; border-radius: 12px; padding: 12px; color: #16558a; }
+
+.pin .question-mark { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: clamp(11px, 1.8vw, 17px); font-weight: 750; z-index: 1; pointer-events: none; text-shadow: 0 1px 2px #123f68; }
+.pin .question-mark[hidden] { display: none; }
+.pin[data-unseen="true"]::before { opacity: .82; }
+.feedback[data-result="hint"] { background: #edf6ff; color: #164b79; }
+.skills-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.skill-card { min-width: 0; padding: 9px 10px; border: 1px solid #d6e7f4; border-radius: 10px; background: #f7fbff; }
+.skill-card h4 { margin: 0 0 5px; font-size: 13px; color: #164b79; }
+.skill-card p { margin: 5px 0 0; font-size: 12px; line-height: 1.4; }
+.skill-bar { display: flex; height: 6px; border-radius: 8px; overflow: hidden; background: #e0ebf4; margin: 7px 0; }
+.skill-bar span { min-width: 0; }
+.skill-bar .independent { background: #208253; }
+.skill-bar .hinted { background: #268bd8; }
+.skills-summary { margin: 10px 0; }
+.skills-summary > h3 { margin: 0 0 7px; font-size: 15px; }
+@media(max-width: 560px) { .skills-grid { grid-template-columns: 1fr; } }
+
+#answer-dialog[data-mode="hint"] { width: min(430px, calc(100% - 24px)); }
+
+#block-intro-dialog { width: min(760px, calc(100% - 20px)); max-height: min(var(--frame-limit), calc(100% - 20px)); }
+#block-intro-dialog h2 { margin: 0 0 12px; font-size: 21px; color: #153f6b; }
+.block-intro-grid { display: grid; grid-template-columns: 1.15fr .85fr; align-items: center; gap: 16px; }
+.block-intro-grid > div { min-width: 0; }
+#block-intro-instruction { margin: 0 0 12px; line-height: 1.5; }
+#block-intro-image { display: block; width: 100%; height: clamp(210px, 43svh, 320px); object-fit: contain; border-radius: 12px; }
+.block-intro-point { border-left: 3px solid #268bd8; padding: 6px 9px; margin: 7px 0; border-radius: 0 7px 7px 0; background: #f0f7fd; }
+.block-intro-point strong { display: block; color: #16558a; margin-bottom: 3px; font-size: 13px; }
+.block-intro-point p { margin: 0; font-size: 12px; line-height: 1.45; }
+#block-intro-dialog .actions { justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+@media(max-width: 560px) { .block-intro-grid { grid-template-columns: 1fr; gap: 8px; } #block-intro-image { height: 170px; } #block-intro-dialog { max-height: calc(100% - 12px); overflow: auto; } }
+
+.normative-navigation { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.normative-navigation button { min-height: 32px; border-radius: 8px; padding: 4px 10px; color: #16558a; background: #f3f8fd; }
+.normative-navigation button[aria-pressed="true"] { color: #fff; background: #1c6098; border-color: #1c6098; }
+.normative-excerpt[hidden] { display: none; }
+</style>
+<link rel="stylesheet" href="inspection-progress.css">
+</head>
+<body>
+<main data-view="intro">
+<div class="current-progress" id="current-progress" hidden>
+  <div class="current-caption"><strong id="current-title"></strong><span id="current-status"></span></div>
+  <progress id="current-bar" max="1" value="0" aria-label="Выполнено заданий осмотра"></progress>
+</div>
+<p id="notice" class="point" role="status" tabindex="-1" hidden></p>
+<section id="intro" aria-labelledby="title">
+  <header class="intro-header">
+    <h1 id="title" tabindex="-1">Проверка котельной</h1>
+    <p>Нажмите на точку, чтобы узнать, что осмотреть.</p>
+  </header>
+  <div class="scene-space"><div class="scene" id="scene"></div>
+    <div class="scene-controls">
+    <button type="button" id="start" class="primary">Начать осмотр</button>
+    <button type="button" id="switch-scene">Внутри котельной</button>
+    </div>
+  </div>
+  <div id="point-slot">
+    <div class="point" id="point" role="status" hidden></div>
+  </div>
+</section>
+<dialog id="task-window" aria-labelledby="task-title">
+<button type="button" id="close-task" aria-label="Закрыть задание">×</button>
+<section id="exercise" aria-labelledby="task-title" hidden>
+  <form id="answer-form">
+    <div class="task-content" id="task-content">
+      <div class="question-tools" id="question-tools">
+        <p class="step" id="step"></p>
+        <button type="button" id="norms">Нормативные требования</button>
+      </div>
+      <h2 id="task-title" tabindex="-1"></h2>
+      <p id="context" hidden></p>
+      <div class="evidence" id="evidence" hidden></div>
+      <fieldset id="choices"></fieldset>
+    </div>
+    <div class="actions">
+      <button type="submit" id="check" class="primary">Проверить ответ</button>
+      <button type="button" id="next" class="primary" hidden>Следующее задание</button>
+      <button type="button" id="previous-task">Назад</button>
+      <button type="button" id="review-again" hidden>Разбор</button>
+    </div>
+  </form>
+</section>
+</dialog>
+<section id="result" aria-labelledby="result-title" hidden>
+  <button type="button" id="return-to-scene">К схеме</button>
+  <h2 id="result-title" tabindex="-1">Осмотр завершен</h2>
+  <p>Вы проверили манометры, наружный газопровод, контрольные точки трубопровода, обмуровку, сосуды и площадки обслуживания.</p>
+  <p>По манометру обоснуйте допуск по п. 306 ФНП № 536. Дефекты газопровода соотнесите с п. 18 и 38 ФНП № 531. Для остальных узлов запишите признак, необходимые замеры и действие. При признаках утечки действуйте по аварийной инструкции.</p>
+  <section class="skills-summary" aria-labelledby="skills-title">
+    <h3 id="skills-title">Результаты по навыкам</h3>
+    <div id="skills-summary" class="skills-grid"></div>
+  </section>
+  <section aria-label="Записи для акта" class="act-preview">
+    <h2>Замечания для акта проверки</h2>
+    <div id="act-preview"></div>
+  </section>
+  <div class="actions">
+    <button type="button" class="primary" id="record">Занести замечания в акт проверки</button>
+  </div>
+<div id="act-download" hidden><a class="download" href="inspection-act-2026-11-29.docx" download="inspection-act.docx">Скачать акт проверки</a></div>
+</section>
+
+
+<div class="record-toast" id="record-toast" role="status" aria-live="polite" hidden></div>
+<dialog id="answer-dialog" aria-labelledby="answer-heading">
+  <div class="feedback" id="feedback"></div>
+  <div class="actions">
+    <button type="button" id="answer-return">К вопросу</button>
+    <button type="button" id="answer-next" class="primary">Далее</button>
+  </div>
+</dialog>
+<dialog id="image-dialog" aria-label="Просмотр фотографии">
+  <div class="zoom-illustration"><img id="large-image" alt=""><div id="zoom-dimensions" class="dimension-layer" aria-hidden="true"></div></div>
+  <p id="image-caption"></p>
+  <form method="dialog" class="actions"><button type="submit" autofocus>Закрыть фотографию</button></form>
+</dialog>
+<dialog id="block-intro-dialog" aria-labelledby="block-intro-title">
+  <h2 id="block-intro-title"></h2>
+  <div class="block-intro-grid">
+    <div><p id="block-intro-instruction"></p><div id="block-intro-points"></div></div>
+    <img id="block-intro-image" alt="Трубопроводы, их повороты и опоры">
+  </div>
+  <p class="reference-guidance">Справка останется доступна над вопросами по кнопке «Нормативная справка».</p>
+  <div class="actions">
+    <button type="button" id="block-intro-norms">Нормативная справка</button>
+    <button type="button" id="block-intro-start" class="primary">Начать обход</button>
+  </div>
+</dialog>
+<dialog id="reference-dialog" aria-labelledby="reference-title">
+  <h2 id="reference-title">Нормативная справка</h2>
+  <p class="reference-guidance">Справка доступна над вопросом по кнопке «Нормативная справка».</p>
+  <div id="reference-content"></div>
+  <form method="dialog" class="actions">
+    <button type="button" id="reference-close" class="primary">Свернуть и перейти к вопросу</button>
+    <button type="button" class="primary" id="reference-next" hidden>Завершить осмотр</button>
+  </form>
+</dialog>
+</main>
+<script src="inspection-progress.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.6/iframeResizer.contentWindow.min.js"></script>
+<script>
+const data = {"scenes": [{"image": "inspection-assets/boiler-house-exterior.png", "alt": "Котельная снаружи, фасад и наружный газопровод", "points": [[24, 65, "Наружный газопровод", "Ищите коррозию и повреждения креплений.", [4]], [40, 68, "Фасад", "Осмотрите стены и места установки кронштейнов.", []], [64, 30, "Дымовая труба", "Осмотрите доступные участки и крепления.", []]]}, {"image": "inspection-assets/boiler-house-interior.png", "alt": "Котельная изнутри, оборудование и рабочее место оператора", "points": [[33.8, 25.1, "Проверить манометры", "Проверьте сведения о поверке, состояние стекла и возврат стрелки на ноль.", [0, 1, 2, 3]], [54, 73, "Проверить котлы", "Осмотрите обмуровку и поверхности газохода. Ищите следы копоти и подтеков конденсата.", [10]], [46, 5, "Проверить состояние зданий и сооружений", "Осмотрите стены, крышу и доступные несущие конструкции. Обратите внимание на трещины и следы деформации.", []], [47.5, 84, "Проверить состояние лестниц и ограждений", "Проверьте состояние ступеней, площадок и ограждений, а также свободный проход к оборудованию.", [14]], [81.5, 71, "Проверить трубопроводы", "Осмотрите участки смены направления, места возможного защемления и временные крепления и опоры.", [5, 6, 7, 8, 9]], [77, 32, "Проверить сосуды под давлением", "Осмотрите наружную поверхность, защитное покрытие и анкерные крепления.", [11, 12, 13]], [21.5, 58, "Проверьте рабочее место оператора", "Проверьте доступность производственных инструкций.", []]]}], "tasks": [{"title": "Допустим ли манометр к применению?", "options": [{"text": "Да"}, {"text": "Нет"}], "correct": [1], "why": ["Истекший срок поверки не позволяет подтвердить пригодность прибора. По подп. «б» п. 306 ФНП № 536 такой манометр к применению не допускается.", "Верно. Поверка была два года назад при межповерочном интервале один год. Срок истек. Основание запрета – подп. «б» п. 306 ФНП № 536."], "defects": [], "phase": "Примените норму", "context": "На корпусе есть пломба поверителя, дата поверки – 2 года назад, срок поверки для данного типа манометра – 1 год.", "images": [["inspection-assets/boiler-gauge-expired.png", "Манометр"]], "reference": [["ФНП «Правила промышленной безопасности при использовании оборудования, работающего под избыточным давлением», приказ Ростехнадзора от 15.12.2020 № 536, п. 306", "306. Манометры не допускаются к применению в следующих случаях:\nа) отсутствует информация о проведении поверки (пломба или клеймо, или документ о проведении поверки);\nб) если истек срок поверки манометра;\nв) если стрелка манометра при его отключении не возвращается к нулевой отметке шкалы на величину, превышающую половину допускаемой погрешности для данного манометра;\nг) если разбито стекло или имеются другие повреждения манометра, которые могут отразиться на правильности его показаний."]], "responses": {"0": ["Проверьте применимость нормы", "Истекший срок поверки не позволяет подтвердить пригодность прибора. По подп. «б» п. 306 ФНП № 536 такой манометр к применению не допускается."], "1": ["Верно. Основание выбрано.", "Верно. Поверка была два года назад при межповерочном интервале один год. Срок истек. Основание запрета – подп. «б» п. 306 ФНП № 536."], "": ["Выберите ответ", "Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]}, "autoReference": true, "hint": "Сопоставьте дату поверки с межповерочным интервалом. Наличие пломбы и действующий срок поверки – разные условия."}, {"title": "Допустим ли манометр к применению?", "options": [{"text": "Да"}, {"text": "Нет"}], "correct": [1], "why": ["Трещина стекла относится к повреждениям, которые могут повлиять на правильность показаний. В задании действует запрет по подп. «г» п. 306 ФНП № 536.", "Верно. Наличие пломбы и действующая поверка не устраняют повреждение стекла. Основание – подп. «г» п. 306 ФНП № 536."], "defects": [], "phase": "Примените норму", "context": "Стекло треснуто, но показания стрелки визуально не искажены. Пломба есть, срок поверки не истек.", "images": [["inspection-assets/boiler-gauge-glass.png", "Манометр"]], "reference": [["ФНП «Правила промышленной безопасности при использовании оборудования, работающего под избыточным давлением», приказ Ростехнадзора от 15.12.2020 № 536, п. 306", "306. Манометры не допускаются к применению в следующих случаях:\nа) отсутствует информация о проведении поверки (пломба или клеймо, или документ о проведении поверки);\nб) если истек срок поверки манометра;\nв) если стрелка манометра при его отключении не возвращается к нулевой отметке шкалы на величину, превышающую половину допускаемой погрешности для данного манометра;\nг) если разбито стекло или имеются другие повреждения манометра, которые могут отразиться на правильности его показаний."]], "responses": {"0": ["Проверьте применимость нормы", "Трещина стекла относится к повреждениям, которые могут повлиять на правильность показаний. В задании действует запрет по подп. «г» п. 306 ФНП № 536."], "1": ["Верно. Основание выбрано.", "Верно. Наличие пломбы и действующая поверка не устраняют повреждение стекла. Основание – подп. «г» п. 306 ФНП № 536."], "": ["Выберите ответ", "Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]}, "hint": "Оцените состояние стекла отдельно от поверки. Может ли повреждение повлиять на достоверность показаний?"}, {"title": "Допустим ли манометр к применению?", "options": [{"text": "Да"}, {"text": "Нет"}], "correct": [0], "why": ["Верно. Пломба и действующая поверка есть, стекло целое, стрелка возвращается на ноль. По условиям задачи ни один случай запрета из п. 306 не установлен.", "Пункт 306 перечисляет основания запрета. В этом случае поверка действует, прибор цел, стрелка возвращается на ноль. Основания для отказа в условии нет."], "defects": [], "phase": "Примените норму", "context": "Манометр в идеальном состоянии. Пломба есть, срок поверки в пределах нормы, стрелка возвращается точно на ноль, стекло целое.", "images": [["inspection-assets/boiler-gauge-working.png", "Манометр"]], "reference": [["ФНП «Правила промышленной безопасности при использовании оборудования, работающего под избыточным давлением», приказ Ростехнадзора от 15.12.2020 № 536, п. 306", "306. Манометры не допускаются к применению в следующих случаях:\nа) отсутствует информация о проведении поверки (пломба или клеймо, или документ о проведении поверки);\nб) если истек срок поверки манометра;\nв) если стрелка манометра при его отключении не возвращается к нулевой отметке шкалы на величину, превышающую половину допускаемой погрешности для данного манометра;\nг) если разбито стекло или имеются другие повреждения манометра, которые могут отразиться на правильности его показаний."]], "responses": {"0": ["Верно. Основание выбрано.", "Верно. Пломба и действующая поверка есть, стекло целое, стрелка возвращается на ноль. По условиям задачи ни один случай запрета из п. 306 не установлен."], "1": ["Проверьте применимость нормы", "Пункт 306 перечисляет основания запрета. В этом случае поверка действует, прибор цел, стрелка возвращается на ноль. Основания для отказа в условии нет."], "": ["Выберите ответ", "Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]}, "hint": "Проверьте все основания для запрета по п. 306: подтверждение и срок поверки, возврат стрелки, состояние стекла и прибора. Есть ли хотя бы одно из них?"}, {"title": "Допустим ли манометр к применению?", "options": [{"text": "Да"}, {"text": "Нет"}], "correct": [1], "why": ["Половина допускаемой погрешности составляет 0,02 МПа. Отклонение 0,03 МПа больше этой величины. По подп. «в» п. 306 прибор не допускается к применению.", "Верно. 0,04 / 2 = 0,02 МПа. Фактическое отклонение 0,03 МПа превышает половину допускаемой погрешности. Основание – подп. «в» п. 306 ФНП № 536."], "defects": [], "phase": "Примените норму", "context": "При отключении манометра стрелка остановилась на отметке +0,03 МПа. Допускаемая погрешность прибора – 0,04 МПа.", "images": [["inspection-assets/boiler-gauge-offset.png", "Манометр"]], "reference": [["ФНП «Правила промышленной безопасности при использовании оборудования, работающего под избыточным давлением», приказ Ростехнадзора от 15.12.2020 № 536, п. 306", "306. Манометры не допускаются к применению в следующих случаях:\nа) отсутствует информация о проведении поверки (пломба или клеймо, или документ о проведении поверки);\nб) если истек срок поверки манометра;\nв) если стрелка манометра при его отключении не возвращается к нулевой отметке шкалы на величину, превышающую половину допускаемой погрешности для данного манометра;\nг) если разбито стекло или имеются другие повреждения манометра, которые могут отразиться на правильности его показаний."]], "responses": {"0": ["Проверьте применимость нормы", "Половина допускаемой погрешности составляет 0,02 МПа. Отклонение 0,03 МПа больше этой величины. По подп. «в» п. 306 прибор не допускается к применению."], "1": ["Верно. Основание выбрано.", "Верно. 0,04 / 2 = 0,02 МПа. Фактическое отклонение 0,03 МПа превышает половину допускаемой погрешности. Основание – подп. «в» п. 306 ФНП № 536."], "": ["Выберите ответ", "Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]}, "hint": "Вычислите половину допускаемой погрешности прибора. Затем сравните с ней отклонение стрелки после отключения."}, {"title": "Какое требование ФНП № 531 нарушено на каждом фото?", "matches": [["inspection-assets/boiler-gas-support.png", "Наружный газопровод у кирпичной стены"], ["inspection-assets/boiler-gas-corrosion.png", "Участок наружного газопровода крупным планом"], ["inspection-assets/boiler-gas-valve.png", "Корпус крана газопровода крупным планом"]], "labels": ["П. 38 – устранение провисов, восстановление опор и креплений", "П. 18 – обслуживание средств защиты от коррозии", "П. 38 – проверка герметичности соединений и устранение дефектов крана газопровода"], "dropLabels": ["П. 38 – крепления", "П. 18 – коррозия", "П. 38 – дефекты крана газопровода"], "correct": [0, 1, 2], "why": ["Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.", "Поврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.", "На фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "drag": false, "defects": [1, 2, 3], "phase": "Сопоставьте дефект и норму", "reference": [["ФНП «Правила безопасности сетей газораспределения и газопотребления», приказ Ростехнадзора от 15.12.2020 № 531, п. 38, крепления", "38. При текущем ремонте надземных газопроводов производят:\n…\n- устранение прогиба газопровода, выправление опор, замену и восстановление креплений;\n…"], ["ФНП «Правила безопасности сетей газораспределения и газопотребления», приказ Ростехнадзора от 15.12.2020 № 531, п. 18", "18. При эксплуатации газопроводов и технических устройств необходимо выполнять:\n…\n- техническое обслуживание средств защиты газопроводов от коррозии в соответствии с требованиями организации-изготовителя, но не реже 1 раза в 12 месяцев;\n…"], ["ФНП «Правила безопасности сетей газораспределения и газопотребления», приказ Ростехнадзора от 15.12.2020 № 531, п. 38, кран газопровода", "38. При текущем ремонте надземных газопроводов производят:\n…\n- проверку герметичности соединений и устранение дефектов, выявленных при техническом обслуживании."]], "responses": {",,": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], ",,0": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], ",,1": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], ",,2": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18."], ",0,": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], ",0,0": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], ",0,1": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], ",0,2": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18."], ",1,": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], ",1,0": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], ",1,1": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], ",1,2": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений."], ",2,": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], ",2,0": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], ",2,1": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], ",2,2": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18."], "0,,": ["Распределите все фотографии", "Поврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "0,,0": ["Распределите все фотографии", "Поврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "0,,1": ["Распределите все фотографии", "Поврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "0,,2": ["Распределите все фотографии", "Поврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18."], "0,0,": ["Распределите все фотографии", "Поврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "0,0,0": ["Уточните применимость требований", "Поврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "0,0,1": ["Уточните применимость требований", "Поврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "0,0,2": ["Уточните применимость требований", "Поврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18."], "0,1,": ["Распределите все фотографии", "На фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "0,1,0": ["Уточните применимость требований", "На фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "0,1,1": ["Уточните применимость требований", "На фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "0,1,2": ["Дефекты соотнесены с требованиями", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "0,2,": ["Распределите все фотографии", "Поврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "0,2,0": ["Уточните применимость требований", "Поврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "0,2,1": ["Уточните применимость требований", "Поврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "0,2,2": ["Уточните применимость требований", "Поврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18."], "1,,": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "1,,0": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "1,,1": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "1,,2": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18."], "1,0,": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "1,0,0": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "1,0,1": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "1,0,2": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18."], "1,1,": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "1,1,0": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "1,1,1": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "1,1,2": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений."], "1,2,": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "1,2,0": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "1,2,1": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "1,2,2": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18."], "2,,": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "2,,0": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "2,,1": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "2,,2": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18."], "2,0,": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "2,0,0": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "2,0,1": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "2,0,2": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18."], "2,1,": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "2,1,0": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "2,1,1": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "2,1,2": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений."], "2,2,": ["Распределите все фотографии", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "2,2,0": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "2,2,1": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18.\n\nНа фото видна трещина корпуса запорного крана газопровода. Поврежденный корпус может стать причиной утечки газа. Пункт 38 предусматривает проверку герметичности и устранение выявленных дефектов."], "2,2,2": ["Уточните применимость требований", "Разрушенное крепление и отсутствие хомутов создают риск смещения трубы. Пункт 38 предусматривает восстановление опор и креплений.\n\nПоврежденная защита и коррозия требуют технического обслуживания средств противокоррозионной защиты по п. 18."]}, "instruction": "Для каждой фотографии выберите в списке соответствующее требование.", "hint": "Сравните три участка: крепление трубы к стене, поверхность трубы и корпус запорного крана. Для каждого найдите требование о соответствующем обслуживании или ремонте."}, {"title": "Осмотр трубопровода – найдите контрольную точку", "options": [{"text": "Участки смены направления"}, {"text": "Защемления"}, {"text": "Временные конструкции"}], "correct": [0], "feedback": "Колено – место изгиба трубы. Здесь обнаружены утонщенная стенка и микротрещины, поэтому осмотрите участок смены направления и запросите замер толщины стенки.", "retry": "Определите, где возникает проблема: на повороте, в контакте с препятствием или у временного крепления.", "context": "При осмотре обнаружено: на наружной стороне колена трубопровода видна утонщенная стенка и сетка микротрещин.", "phase": "Распознайте признаки", "defects": [], "why": ["Колено – место изгиба трубы. Здесь обнаружены утонщенная стенка и микротрещины, поэтому осмотрите участок смены направления и запросите замер толщины стенки.", "Труба повреждена на изгибе. Контакт с препятствием в условии не указан. Проверьте наружную сторону колена.", "Временная опора в условии не описана. Повреждения обнаружены на изгибе трубы. Проверьте стенку колена."], "reference": [["ФНП № 536, п. 451 – участки повышенного износа", "451. При проведении технического освидетельствования трубопроводов следует уделять внимание участкам, работающим в особо сложных условиях, где наиболее вероятен максимальный износ трубопровода вследствие коррозии, эрозии, вибрации и других причин. К таким относятся участки, где изменяется направление потока (колена, тройники, врезки, дренажные устройства, а также участки трубопроводов перед арматурой и после нее) и где возможно скопление влаги, веществ, вызывающих коррозию (тупиковые и временно неработающие участки)."], ["ФНП № 536, п. 228, подп. «л» – запрет эксплуатации неисправного оборудования, выдержка", "228. Организация, индивидуальный предприниматель, осуществляющие эксплуатацию оборудования под давлением (эксплуатирующая организация), должны обеспечить содержание оборудования под давлением в исправном (работоспособном) состоянии и безопасные условия его эксплуатации.\nВ этих целях необходимо:\n…\nл) не допускать эксплуатацию неисправного (неработоспособного) и не соответствующего требованиям промышленной безопасности оборудования под давлением, у которого выявлены дефекты (повреждения), влияющие на безопасность его работы, неисправны арматура, контрольно-измерительные приборы, предохранительные и блокировочные устройства, средства сигнализации и защиты, а также без проведения экспертизы промышленной безопасности если период эксплуатации оборудования превысил срок службы, указанный в паспорте оборудования организацией-изготовителем, или срок безопасной эксплуатации - в заключении экспертизы;\n…"]], "responses": {"0": ["Верно. Основание выбрано.", "Колено – место изгиба трубы. Здесь обнаружены утонщенная стенка и микротрещины, поэтому осмотрите участок смены направления и запросите замер толщины стенки."], "1": ["Проверьте применимость нормы", "Труба повреждена на изгибе. Контакт с препятствием в условии не указан. Проверьте наружную сторону колена."], "2": ["Проверьте применимость нормы", "Временная опора в условии не описана. Повреждения обнаружены на изгибе трубы. Проверьте стенку колена."], "": ["Выберите ответ", "Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]}, "hint": "Определите главный признак ситуации: изменение направления трубы, ограничение ее перемещения или применение нештатной опоры. Затем выберите соответствующее место осмотра.", "blockIntro": "pipeline"}, {"title": "Осмотр трубопровода – найдите контрольную точку", "options": [{"text": "Участки смены направления"}, {"text": "Защемления"}, {"text": "Временные конструкции"}], "correct": [1], "feedback": "Эту ситуацию относят к категории «защемления».", "retry": "Определите, где возникает проблема: на повороте, в контакте с препятствием или у временного крепления.", "context": "Труба плотно зажата между металлической балкой и бетонным фундаментом. При работе слышен скрип, на трубе появилась глубокая продольная царапина без коррозии.", "phase": "Распознайте признаки", "defects": [], "why": ["Труба зажата между балкой и фундаментом. Определите категорию по месту контакта.", "Контакт с балкой и фундаментом ограничивает перемещение трубы. Царапина и скрип указывают на защемление. Проверьте контактный участок.", "В условии труба зажата между существующими конструкциями. Ищите категорию контакта с препятствием."], "reference": [["ФНП № 536, п. 367, подп. «а», «б» – контроль при эксплуатации, выдержка", "367. При эксплуатации трубопроводов и арматуры в порядке, установленном производственными инструкциями в соответствии с указаниями руководства по эксплуатации и проектной документации, должны контролироваться:\nа) величины тепловых перемещений трубопроводов и их соответствие расчетным значениям по показаниям индикаторов (реперов);\nб) отсутствие защемлений и повышенной вибрации трубопроводов;\n…"], ["ФНП № 536, п. 453 – проверка отсутствия защемлений", "453. Наружный осмотр трубопроводов проводится в два этапа в холодном и горячем состоянии с целью проверки отсутствия защемлений трубопровода, препятствующих перемещению при тепловом расширении:\nпри проведении технического освидетельствования в случаях, указанных в подпункте \"а\" пункта 446 настоящих ФНП;\nв процессе эксплуатации после ремонта (наладки) элементов опорноподвесной системы трубопровода и перед каждым пуском его в работу из холодного состояния в порядке, установленном производственной инструкцией."]], "responses": {"0": ["Проверьте применимость нормы", "Труба зажата между балкой и фундаментом. Определите категорию по месту контакта."], "1": ["Верно. Основание выбрано.", "Контакт с балкой и фундаментом ограничивает перемещение трубы. Царапина и скрип указывают на защемление. Проверьте контактный участок."], "2": ["Проверьте применимость нормы", "В условии труба зажата между существующими конструкциями. Ищите категорию контакта с препятствием."], "": ["Выберите ответ", "Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]}, "hint": "Определите главный признак ситуации: изменение направления трубы, ограничение ее перемещения или применение нештатной опоры. Затем выберите соответствующее место осмотра.", "blockIntro": "pipeline"}, {"title": "Осмотр трубопровода – найдите контрольную точку", "options": [{"text": "Участки смены направления"}, {"text": "Защемления"}, {"text": "Временные конструкции"}], "correct": [2], "feedback": "Эту ситуацию относят к категории «временные конструкции».", "retry": "Определите, где возникает проблема: на повороте, в контакте с препятствием или у временного крепления.", "context": "На трубопроводе установлен самодельный стальной хомут из листа, приваренный точечной сваркой. Документации на него нет.", "phase": "Распознайте признаки", "defects": [], "why": ["В условии описан самодельный хомут без документации. Категорию выбирают по нештатному креплению.", "Хомут без документации – нештатное крепление. Отнесите его к временным конструкциям.", "Самодельный хомут без документации – нештатное крепление. Проверьте обоснованность установки и надежность опоры."], "reference": [["ФНП № 536, п. 366, подп. «а», «б», «д» – проверка после ремонта, выдержка", "366. После капитального ремонта, а также ремонта, связанного с вырезкой и переваркой участков трубопровода, заменой арматуры, наладкой опор и заменой тепловой изоляции, перед включением оборудования в работу в установленном производственными инструкциями порядке должны быть проверены:\nа) отсутствие временных монтажных и ремонтных стяжек, конструкций и приспособлений, лесов;\nб) исправность неподвижных и скользящих опор и пружинных креплений, лестниц и площадок обслуживания трубопроводов и арматуры;\n…\nд) возможность свободного перемещения трубопроводов при их прогреве и других эксплуатационных режимах;\n…"]], "responses": {"0": ["Проверьте применимость нормы", "В условии описан самодельный хомут без документации. Категорию выбирают по нештатному креплению."], "1": ["Проверьте применимость нормы", "Хомут без документации – нештатное крепление. Отнесите его к временным конструкциям."], "2": ["Верно. Основание выбрано.", "Самодельный хомут без документации – нештатное крепление. Проверьте обоснованность установки и надежность опоры."], "": ["Выберите ответ", "Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]}, "hint": "Определите главный признак ситуации: изменение направления трубы, ограничение ее перемещения или применение нештатной опоры. Затем выберите соответствующее место осмотра.", "blockIntro": "pipeline"}, {"title": "Осмотр трубопровода – найдите контрольную точку", "options": [{"text": "Участки смены направления"}, {"text": "Защемления"}, {"text": "Временные конструкции"}], "correct": [0], "feedback": "Эту ситуацию относят к категории «участки смены направления».", "retry": "Определите, где возникает проблема: на повороте, в контакте с препятствием или у временного крепления.", "context": "В месте врезки тройника (изменение направления потока на 90°) обнаружена повышенная вибрация по сравнению с прямым участком.", "phase": "Распознайте признаки", "defects": [], "why": ["Тройник меняет направление потока. Повышенная вибрация требует проверки узла, его креплений и причины колебаний.", "Вибрация отмечена у тройника. Учитывайте изменение направления потока.", "В условии описана врезка тройника. Выберите категорию для изменения направления потока."], "reference": [["ФНП № 536, п. 451 – участки повышенного износа", "451. При проведении технического освидетельствования трубопроводов следует уделять внимание участкам, работающим в особо сложных условиях, где наиболее вероятен максимальный износ трубопровода вследствие коррозии, эрозии, вибрации и других причин. К таким относятся участки, где изменяется направление потока (колена, тройники, врезки, дренажные устройства, а также участки трубопроводов перед арматурой и после нее) и где возможно скопление влаги, веществ, вызывающих коррозию (тупиковые и временно неработающие участки)."], ["ФНП № 536, п. 367, подп. «а», «б» – контроль при эксплуатации, выдержка", "367. При эксплуатации трубопроводов и арматуры в порядке, установленном производственными инструкциями в соответствии с указаниями руководства по эксплуатации и проектной документации, должны контролироваться:\nа) величины тепловых перемещений трубопроводов и их соответствие расчетным значениям по показаниям индикаторов (реперов);\nб) отсутствие защемлений и повышенной вибрации трубопроводов;\n…"]], "responses": {"0": ["Верно. Основание выбрано.", "Тройник меняет направление потока. Повышенная вибрация требует проверки узла, его креплений и причины колебаний."], "1": ["Проверьте применимость нормы", "Вибрация отмечена у тройника. Учитывайте изменение направления потока."], "2": ["Проверьте применимость нормы", "В условии описана врезка тройника. Выберите категорию для изменения направления потока."], "": ["Выберите ответ", "Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]}, "hint": "Определите главный признак ситуации: изменение направления трубы, ограничение ее перемещения или применение нештатной опоры. Затем выберите соответствующее место осмотра.", "blockIntro": "pipeline"}, {"title": "Осмотр трубопровода – найдите контрольную точку", "options": [{"text": "Участки смены направления"}, {"text": "Защемления"}, {"text": "Временные конструкции"}], "correct": [2], "feedback": "Эту ситуацию относят к категории «временные конструкции».", "retry": "Определите, где возникает проблема: на повороте, в контакте с препятствием или у временного крепления.", "context": "Под временной деревянной подкладкой, используемой для поддержки трубы после ремонта, обнаружено гниение древесины и проседание.", "phase": "Распознайте признаки", "defects": [], "why": ["Просела временная деревянная подкладка. Категорию выбирают по назначению опоры.", "Труба опирается на временную подкладку после ремонта. Оцените временную конструкцию.", "Гниющая подкладка теряет опорную способность. Проверьте устойчивость трубы и передайте замечание для восстановления опоры."], "reference": [["ФНП № 536, п. 366, подп. «а», «б», «д» – проверка после ремонта, выдержка", "366. После капитального ремонта, а также ремонта, связанного с вырезкой и переваркой участков трубопровода, заменой арматуры, наладкой опор и заменой тепловой изоляции, перед включением оборудования в работу в установленном производственными инструкциями порядке должны быть проверены:\nа) отсутствие временных монтажных и ремонтных стяжек, конструкций и приспособлений, лесов;\nб) исправность неподвижных и скользящих опор и пружинных креплений, лестниц и площадок обслуживания трубопроводов и арматуры;\n…\nд) возможность свободного перемещения трубопроводов при их прогреве и других эксплуатационных режимах;\n…"]], "responses": {"0": ["Проверьте применимость нормы", "Просела временная деревянная подкладка. Категорию выбирают по назначению опоры."], "1": ["Проверьте применимость нормы", "Труба опирается на временную подкладку после ремонта. Оцените временную конструкцию."], "2": ["Верно. Основание выбрано.", "Гниющая подкладка теряет опорную способность. Проверьте устойчивость трубы и передайте замечание для восстановления опоры."], "": ["Выберите ответ", "Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]}, "hint": "Определите главный признак ситуации: изменение направления трубы, ограничение ее перемещения или применение нештатной опоры. Затем выберите соответствующее место осмотра.", "blockIntro": "pipeline"}, {"title": "Выберите вариант рекомендации, которую стоит дать подразделению", "options": [{"text": "Обеспечить температуру доступной для прикосновения поверхности не выше 55 °C. Устранить повреждения обмуровки и неплотности; при признаках предельного состояния вывести котел из эксплуатации для ремонта."}, {"text": "Допустить температуру поверхности до 75 °C. Повреждения обмуровки можно не устранять, если нет явного дымления."}, {"text": "Не проверять температуру поверхности. Любые повреждения оставить до ближайшего планового ремонта, независимо от их опасности."}], "correct": [0], "why": ["При температуре воздуха не выше 25 °C п. 253 ограничивает температуру доступной для прикосновения поверхности значением 55 °C. Копоть и подтеки требуют проверки плотности топки и газоходов. Повреждения обмуровки нужно устранять: п. 301 не разрешает безусловно оставлять их до планового ремонта. При признаках предельного состояния котел выводят из эксплуатации для ремонта. Дополнительно соблюдают ограничения температуры из руководства изготовителя.", "Предел 75 °C не соответствует п. 253 для доступной поверхности при указанных условиях. Отсутствие явного дымления не подтверждает плотность топки и газоходов и не отменяет устранение повреждений.", "Температуру доступной поверхности необходимо контролировать. Откладывать устранение любых повреждений до планового ремонта нельзя: признаки предельного состояния требуют вывода котла из эксплуатации для ремонта."], "defects": [], "phase": "Примените норму", "context": "Осмотрите обмуровку котла и газоходы. Следы копоти и подтеков конденсата могут указывать на неплотность. Температура воздуха – не выше 25 °C; к наружной поверхности возможно прикосновение персонала.", "images": [["inspection-assets/boiler-lining.png", "Поверхность оборудования котельной"]], "reference": [["ФНП № 536, п. 253 – температура доступной поверхности", "253. На участках элементов котлов и трубопроводов с повышенной температурой поверхности, с которыми возможно непосредственное соприкосновение обслуживающего персонала, должно быть обеспечено наличие предусмотренной проектной (конструкторской) и технической документацией организации-изготовителя тепловой изоляции, обеспечивающей температуру наружной поверхности не более 55 °C при температуре окружающей среды не более 25 °C."], ["ФНП № 536, п. 301 – состояние обмуровки", "301. Обмуровка котлов должна быть в исправном состоянии, не иметь видимых повреждений (трещин, деформаций), обеспечивать плотность топки и температуру на поверхности обмуровки, не превышающую значения, установленного разработчиком проекта котла и указанного организацией-изготовителем в руководстве (инструкции) по эксплуатации.\nПри выявлении признаков разрушения обмуровки котла, относящихся к критериям предельного состояния оборудования, работающего под давлением (приложение N 8 к настоящим ФНП) должны быть приняты меры к выводу оборудования из эксплуатации для проведения ремонта"], ["ФНП № 536, п. 302 – плотность топки и газоходов, выдержка", "302. Топка и весь газовый тракт котлов должны быть плотными, топки и газоходы котлов с цельносварными экранами должны быть бесприсосными, а в других случаях, если иное не установлено руководством по эксплуатации:\n…"]], "responses": {"0": ["Температура, плотность и состояние обмуровки учтены", "При температуре воздуха не выше 25 °C п. 253 ограничивает температуру доступной для прикосновения поверхности значением 55 °C. Копоть и подтеки требуют проверки плотности топки и газоходов. Повреждения обмуровки нужно устранять: п. 301 не разрешает безусловно оставлять их до планового ремонта. При признаках предельного состояния котел выводят из эксплуатации для ремонта. Дополнительно соблюдают ограничения температуры из руководства изготовителя."], "1": ["Проверьте условия безопасной эксплуатации", "Предел 75 °C не соответствует п. 253 для доступной поверхности при указанных условиях. Отсутствие явного дымления не подтверждает плотность топки и газоходов и не отменяет устранение повреждений."], "2": ["Проверьте условия безопасной эксплуатации", "Температуру доступной поверхности необходимо контролировать. Откладывать устранение любых повреждений до планового ремонта нельзя: признаки предельного состояния требуют вывода котла из эксплуатации для ремонта."], "": ["Выберите ответ", "Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]}, "hint": "Сопоставьте условия прикосновения с п. 253. Затем проверьте, когда повреждение обмуровки требует вывода котла из эксплуатации по п. 301."}, {"title": "Осмотр сосуда под давлением", "options": [{"text": "Ничего не делать, защита необязательна."}, {"text": "Внести замечание в акт, включить восстановление покрытия в ближайший плановый ремонт."}, {"text": "Немедленно остановить сосуд и сдать его в металлолом."}], "correct": [1], "feedback": "Решение должно учитывать вид дефекта и его влияние на безопасную работу сосуда.", "retry": "Выберите действие, которое позволяет зафиксировать или оценить дефект по его характеру.", "context": "Разрушение антикоррозионной защиты. Выберите действие.", "images": [["inspection-assets/boiler-vessel-coating.png", "Участок сосуда или его крепления"]], "phase": "Примите решение", "defects": [], "why": ["Поврежденное покрытие не защищает металл от коррозии. Замечание нужно зафиксировать, оценить металл под покрытием и назначить восстановление по эксплуатационной документации.", "Зафиксируйте повреждение покрытия и оцените состояние металла; при необходимости назначьте толщинометрию. Восстановление можно запланировать, если оценка подтвердила допустимое состояние стенки и нет оснований для остановки по инструкции. По одной фотографии это подтвердить нельзя. Пункт 390 требует немедленной остановки при трещинах, неплотностях и других предусмотренных инструкцией случаях. Само повреждение краски не означает, что сосуд нужно списать.", "Повреждение краски само по себе не обосновывает списание сосуда. Сначала оцените металл и необходимость замеров. При основаниях по п. 390 сосуд останавливают; восстановление покрытия планируют только при допустимом состоянии стенки."], "reference": [["ФНП № 536, п. 333, подп. «б», «в» – проверка исправности, выдержка", "333. Эксплуатация сосудов под давлением должна осуществляться в соответствии с разработанной и утвержденной эксплуатирующей организацией производственной инструкцией по режиму работы и безопасному обслуживанию сосудов. В инструкции, в частности, должны быть регламентированы:\n…\nб) обязанности персонала во время дежурства по наблюдению и контролю за работой сосуда;\nв) порядок проверки исправности обслуживаемых сосудов и относящегося к ним оборудования в рабочем состоянии;\n…"], ["ФНП № 536, п. 390, подп. «в» – немедленная остановка, выдержка", "390. Сосуд должен быть немедленно остановлен в случаях, предусмотренных инструкцией по режиму работы и безопасному обслуживанию, в частности:\n…\nв) при обнаружении в сосуде и его элементах, работающих под давлением, трещин, неплотностей, выпучин, разрыва прокладок;\n…"]], "responses": {"0": ["Проверьте применимость нормы", "Поврежденное покрытие не защищает металл от коррозии. Замечание нужно зафиксировать, оценить металл под покрытием и назначить восстановление по эксплуатационной документации."], "1": ["Повреждение покрытия требует оценки металла и восстановления", "Зафиксируйте повреждение покрытия и оцените состояние металла; при необходимости назначьте толщинометрию. Восстановление можно запланировать, если оценка подтвердила допустимое состояние стенки и нет оснований для остановки по инструкции. По одной фотографии это подтвердить нельзя. Пункт 390 требует немедленной остановки при трещинах, неплотностях и других предусмотренных инструкцией случаях. Само повреждение краски не означает, что сосуд нужно списать."], "2": ["Проверьте применимость нормы", "Повреждение краски само по себе не обосновывает списание сосуда. Сначала оцените металл и необходимость замеров. При основаниях по п. 390 сосуд останавливают; восстановление покрытия планируют только при допустимом состоянии стенки."], "": ["Выберите ответ", "Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]}, "hint": "Отделите повреждение защитного покрытия от повреждения металла. Какую функцию покрытия нужно восстановить?"}, {"title": "Осмотр сосуда под давлением", "options": [{"text": "Замерить глубину язв, сравнить с допустимой, взять под контроль до ремонта."}, {"text": "Сразу заварить каждую язву без расчета."}, {"text": "Игнорировать, так как коррозия снаружи неопасна."}], "correct": [0], "feedback": "Решение должно учитывать вид дефекта и его влияние на безопасную работу сосуда.", "retry": "Выберите действие, которое позволяет зафиксировать или оценить дефект по его характеру.", "context": "Язвенная коррозия наружной поверхности. Выберите действие.", "images": [["inspection-assets/boiler-vessel-pitting.jpg", "Участок сосуда или его крепления"]], "phase": "Примите решение", "defects": [], "why": ["Измерьте глубину язв и остаточную толщину стенки, затем сравните с допустимыми значениями по документации сосуда. Оставлять сосуд под контролем до ремонта можно только после подтверждения допустимости дальнейшей работы. При недопустимой толщине или других опасных дефектах действуйте по инструкции; при основаниях п. 390 остановите сосуд.", "Заваривать язвы без оценки стенки и обоснованной технологии ремонта нельзя. Нужны замеры и решение о допустимости дальнейшей работы и способе ремонта.", "Наружная коррозия уменьшает толщину стенки. Без замеров и сравнения с допустимыми значениями безопасность дальнейшей работы не подтверждена."], "reference": [["ФНП № 536, п. 430 – подготовка поверхности к осмотру, выдержка", "430. Поверхности сосудов до начала осмотра должны быть очищены от отложений и грязи для проведения визуального и измерительного контроля.\n…"], ["ФНП № 536, п. 390, подп. «в» – немедленная остановка, выдержка", "390. Сосуд должен быть немедленно остановлен в случаях, предусмотренных инструкцией по режиму работы и безопасному обслуживанию, в частности:\n…\nв) при обнаружении в сосуде и его элементах, работающих под давлением, трещин, неплотностей, выпучин, разрыва прокладок;\n…"]], "responses": {"0": ["Допустимость работы определяют по результатам замеров", "Измерьте глубину язв и остаточную толщину стенки, затем сравните с допустимыми значениями по документации сосуда. Оставлять сосуд под контролем до ремонта можно только после подтверждения допустимости дальнейшей работы. При недопустимой толщине или других опасных дефектах действуйте по инструкции; при основаниях п. 390 остановите сосуд."], "1": ["Проверьте применимость нормы", "Заваривать язвы без оценки стенки и обоснованной технологии ремонта нельзя. Нужны замеры и решение о допустимости дальнейшей работы и способе ремонта."], "2": ["Проверьте применимость нормы", "Наружная коррозия уменьшает толщину стенки. Без замеров и сравнения с допустимыми значениями безопасность дальнейшей работы не подтверждена."], "": ["Выберите ответ", "Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]}, "hint": "Оцените потерю металла: достаточно ли визуального осмотра, чтобы определить возможность дальнейшей работы?"}, {"title": "Осмотр сосуда под давлением", "options": [{"text": "Оставить как есть – болт лишний."}, {"text": "Затянуть гайку требуемым моментом, проверить остальные анкерные болты."}, {"text": "Демонтировать опору и заменить болт новым."}], "correct": [1], "feedback": "Решение должно учитывать вид дефекта и его влияние на безопасную работу сосуда.", "retry": "Выберите действие, которое позволяет зафиксировать или оценить дефект по его характеру.", "context": "Не затянута гайка анкерного болта. Выберите действие.", "images": [["inspection-assets/boiler-vessel-anchor.jpg", "Участок сосуда или его крепления"]], "phase": "Примите решение", "defects": [], "why": ["Ослабленная гайка снижает надежность крепления. Проверьте узел по эксплуатационной документации и организуйте устранение ослабления с соблюдением установленного порядка безопасных работ.", "Ослабленная гайка снижает надежность крепления сосуда. Организуйте затяжку моментом, установленным документацией изготовителя, и проверку остальных анкеров. Условия выполнения работ определяют по производственной инструкции; момент затяжки по фотографии не устанавливают.", "Повреждение болта в условии не установлено. Замена и демонтаж опоры требуют обоснования; сначала оцените крепление и организуйте устранение ослабления по документации."], "reference": [["ФНП № 536, п. 333, подп. «б», «в» – проверка исправности, выдержка", "333. Эксплуатация сосудов под давлением должна осуществляться в соответствии с разработанной и утвержденной эксплуатирующей организацией производственной инструкцией по режиму работы и безопасному обслуживанию сосудов. В инструкции, в частности, должны быть регламентированы:\n…\nб) обязанности персонала во время дежурства по наблюдению и контролю за работой сосуда;\nв) порядок проверки исправности обслуживаемых сосудов и относящегося к ним оборудования в рабочем состоянии;\n…"], ["ФНП № 536, п. 228 – исправное состояние, выдержка", "228. Организация, индивидуальный предприниматель, осуществляющие эксплуатацию оборудования под давлением (эксплуатирующая организация), должны обеспечить содержание оборудования под давлением в исправном (работоспособном) состоянии и безопасные условия его эксплуатации.\n…"]], "responses": {"0": ["Проверьте применимость нормы", "Ослабленная гайка снижает надежность крепления. Проверьте узел по эксплуатационной документации и организуйте устранение ослабления с соблюдением установленного порядка безопасных работ."], "1": ["Крепление нужно привести в соответствие с документацией", "Ослабленная гайка снижает надежность крепления сосуда. Организуйте затяжку моментом, установленным документацией изготовителя, и проверку остальных анкеров. Условия выполнения работ определяют по производственной инструкции; момент затяжки по фотографии не устанавливают."], "2": ["Проверьте применимость нормы", "Повреждение болта в условии не установлено. Замена и демонтаж опоры требуют обоснования; сначала оцените крепление и организуйте устранение ослабления по документации."], "": ["Выберите ответ", "Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]}, "hint": "Проверьте затяжку анкера и состояние остальных креплений. Какое действие устраняет причину ненадежного закрепления?"}, {"title": "Проверьте конструкции площадок и лестниц", "context": "При осмотре площадки котла измерили свободный проход возле запорного крана, высоту перил и нижней обшивки. Какие замеры указывают на несоответствие п. 14 ФНП № 536?", "reference": [["ФНП «Правила промышленной безопасности при использовании оборудования, работающего под избыточным давлением», приказ Ростехнадзора от 15.12.2020 № 536, п. 14", "14. Конструкцией площадок и лестниц для обслуживания, осмотра, ремонта оборудования под давлением должно быть обеспечено выполнение следующих условий:\n1) Наличие ограждения перилами высотой не менее 900 мм со сплошной обшивкой по низу на высоту не менее 100 мм.\n2) В местах прохода персонала, обслуживающего оборудование под давлением, установленное на открытых площадках, а также в зданиях (помещениях), сооружениях:\nсвободная высота от уровня земли, пола здания (помещения), площадок (мостиков) и ступеней лестниц обслуживания должна быть не менее 2 м;\nширина свободного прохода должна быть не менее 600 мм, а в местах установки арматуры, контрольно-измерительных приборов, других устройств и оборудования – не менее 800 мм.\n…"]], "images": [["inspection-assets/boiler-platform-dimensions.png", "Площадка котла. Проход возле запорного крана – 750 мм, перила – 850 мм, нижняя обшивка – 110 мм."]], "options": [{"text": "А. Свободный проход возле запорного крана – 750 мм"}, {"text": "Б. Высота перил – 850 мм"}, {"text": "В. Высота сплошной нижней обшивки – 110 мм"}], "correct": [0, 1], "why": ["Возле запорного крана свободный проход должен быть шириной не менее 800 мм. При 750 мм не хватает 50 мм. Порог 600 мм относится к проходу на участке без кранов, приборов и другого оборудования.", "Высота перил должна быть не менее 900 мм от настила. Высоты 850 мм недостаточно: ограждение ниже минимума на 50 мм.", "Сплошная нижняя обшивка должна быть высотой не менее 100 мм. Высота 110 мм соответствует требованию."], "defects": [], "phase": "Сопоставьте замеры с требованиями", "responses": {"": ["Сверьте замеры с минимальными размерами", "Возле запорного крана свободный проход должен быть шириной не менее 800 мм. При 750 мм не хватает 50 мм. Порог 600 мм относится к проходу на участке без кранов, приборов и другого оборудования.\n\nВысота перил должна быть не менее 900 мм от настила. Высоты 850 мм недостаточно: ограждение ниже минимума на 50 мм.\n\nСплошная нижняя обшивка должна быть высотой не менее 100 мм. Высота 110 мм соответствует требованию."], "0": ["Проверьте высоту перил", "Высота перил должна быть не менее 900 мм от настила. Высоты 850 мм недостаточно: ограждение ниже минимума на 50 мм.\n\nВозле запорного крана свободный проход должен быть шириной не менее 800 мм. При 750 мм не хватает 50 мм. Порог 600 мм относится к проходу на участке без кранов, приборов и другого оборудования.\n\nСплошная нижняя обшивка должна быть высотой не менее 100 мм. Высота 110 мм соответствует требованию."], "1": ["Проверьте ширину прохода возле запорного крана", "Возле запорного крана свободный проход должен быть шириной не менее 800 мм. При 750 мм не хватает 50 мм. Порог 600 мм относится к проходу на участке без кранов, приборов и другого оборудования.\n\nВысота перил должна быть не менее 900 мм от настила. Высоты 850 мм недостаточно: ограждение ниже минимума на 50 мм.\n\nСплошная нижняя обшивка должна быть высотой не менее 100 мм. Высота 110 мм соответствует требованию."], "2": ["Обшивка соответствует требованию", "Возле запорного крана свободный проход должен быть шириной не менее 800 мм. При 750 мм не хватает 50 мм. Порог 600 мм относится к проходу на участке без кранов, приборов и другого оборудования.\n\nВысота перил должна быть не менее 900 мм от настила. Высоты 850 мм недостаточно: ограждение ниже минимума на 50 мм.\n\nСплошная нижняя обшивка должна быть высотой не менее 100 мм. Высота 110 мм соответствует требованию."], "0,1": ["Проход слишком узкий, перила слишком низкие", "Возле запорного крана свободный проход должен быть шириной не менее 800 мм. При 750 мм не хватает 50 мм. Порог 600 мм относится к проходу на участке без кранов, приборов и другого оборудования.\n\nВысота перил должна быть не менее 900 мм от настила. Высоты 850 мм недостаточно: ограждение ниже минимума на 50 мм.\n\nСплошная нижняя обшивка должна быть высотой не менее 100 мм. Высота 110 мм соответствует требованию."], "0,2": ["Перила тоже ниже нормы, обшивка соответствует", "Высота перил должна быть не менее 900 мм от настила. Высоты 850 мм недостаточно: ограждение ниже минимума на 50 мм.\n\nСплошная нижняя обшивка должна быть высотой не менее 100 мм. Высота 110 мм соответствует требованию.\n\nВозле запорного крана свободный проход должен быть шириной не менее 800 мм. При 750 мм не хватает 50 мм. Порог 600 мм относится к проходу на участке без кранов, приборов и другого оборудования."], "1,2": ["Проход тоже уже нормы, обшивка соответствует", "Возле запорного крана свободный проход должен быть шириной не менее 800 мм. При 750 мм не хватает 50 мм. Порог 600 мм относится к проходу на участке без кранов, приборов и другого оборудования.\n\nСплошная нижняя обшивка должна быть высотой не менее 100 мм. Высота 110 мм соответствует требованию.\n\nВысота перил должна быть не менее 900 мм от настила. Высоты 850 мм недостаточно: ограждение ниже минимума на 50 мм."], "0,1,2": ["Несоответствия есть у прохода и перил", "Сплошная нижняя обшивка должна быть высотой не менее 100 мм. Высота 110 мм соответствует требованию.\n\nВозле запорного крана свободный проход должен быть шириной не менее 800 мм. При 750 мм не хватает 50 мм. Порог 600 мм относится к проходу на участке без кранов, приборов и другого оборудования.\n\nВысота перил должна быть не менее 900 мм от настила. Высоты 850 мм недостаточно: ограждение ниже минимума на 50 мм."]}, "instruction": "Отметьте все несоответствия.", "multiple": true, "hint": "Для каждого замера найдите соответствующий минимум в п. 14. Учитывайте, что для прохода возле запорного крана и прохода без оборудования установлены разные размеры."}], "id": "kotelnaya", "actSections": [["Котельная", [["6", "Разрушено крепление кронштейна к стене. Отсутствуют хомуты, препятствующие смещению газопровода за пределы опор", "п. 38 для сетей газораспределения и газопотребления № 531\n(Приказ Ростехнадзора от 15.12.2020 № 531)"], ["7", " Наличие коррозии наружного газопровода", "п. 18 для сетей газораспределения и газопотребления № 531\n(Приказ Ростехнадзора от 15.12.2020 № 531)"], ["8", " Наличие трещины в кране газопровода", "п. 38 для сетей газораспределения и газопотребления № 531\n(Приказ Ростехнадзора от 15.12.2020 № 531)\n\n\n\n"]]]], "pipelineIntro": {"title": "Осмотр трубопровода – найдите контрольную точку", "instruction": "При обходе вы фиксируете отклонения. Для каждой описанной проблемы выберите одну из трех контрольных точек, к которой она относится.", "image": "inspection-assets/boiler-pipeline-intro.jpg", "points": [["Участки смены направления", "Колена, тройники и врезки. Обращайте внимание на износ и вибрацию."], ["Защемления", "Места контакта с препятствиями, которые мешают перемещению трубы при нагреве."], ["Временные конструкции", "Нештатные опоры, подкладки и крепления. Проверьте их соответствие проекту и порядок удаления после ремонта."]], "scope": "Выбирайте нормы с учетом рабочей среды и параметров трубопровода. ФНП № 536 применяют к оборудованию под избыточным давлением в пределах области действия правил. Для сетей газораспределения и газопотребления используют ФНП № 531.", "references": [["ФНП № 536, п. 451 – участки повышенного износа", "451. При проведении технического освидетельствования трубопроводов следует уделять внимание участкам, работающим в особо сложных условиях, где наиболее вероятен максимальный износ трубопровода вследствие коррозии, эрозии, вибрации и других причин. К таким относятся участки, где изменяется направление потока (колена, тройники, врезки, дренажные устройства, а также участки трубопроводов перед арматурой и после нее) и где возможно скопление влаги, веществ, вызывающих коррозию (тупиковые и временно неработающие участки)."], ["ФНП № 536, п. 367, подп. «а», «б» – контроль при эксплуатации, выдержка", "367. При эксплуатации трубопроводов и арматуры в порядке, установленном производственными инструкциями в соответствии с указаниями руководства по эксплуатации и проектной документации, должны контролироваться:\nа) величины тепловых перемещений трубопроводов и их соответствие расчетным значениям по показаниям индикаторов (реперов);\nб) отсутствие защемлений и повышенной вибрации трубопроводов;\n…"], ["ФНП № 536, п. 366, подп. «а», «б», «д» – проверка после ремонта, выдержка", "366. После капитального ремонта, а также ремонта, связанного с вырезкой и переваркой участков трубопровода, заменой арматуры, наладкой опор и заменой тепловой изоляции, перед включением оборудования в работу в установленном производственными инструкциями порядке должны быть проверены:\nа) отсутствие временных монтажных и ремонтных стяжек, конструкций и приспособлений, лесов;\nб) исправность неподвижных и скользящих опор и пружинных креплений, лестниц и площадок обслуживания трубопроводов и арматуры;\n…\nд) возможность свободного перемещения трубопроводов при их прогреве и других эксплуатационных режимах;\n…"], ["ФНП № 536, п. 453 – проверка отсутствия защемлений", "453. Наружный осмотр трубопроводов проводится в два этапа в холодном и горячем состоянии с целью проверки отсутствия защемлений трубопровода, препятствующих перемещению при тепловом расширении:\nпри проведении технического освидетельствования в случаях, указанных в подпункте \"а\" пункта 446 настоящих ФНП;\nв процессе эксплуатации после ремонта (наладки) элементов опорноподвесной системы трубопровода и перед каждым пуском его в работу из холодного состояния в порядке, установленном производственной инструкцией."], ["ФНП № 536, п. 454 – осмотр без снятия изоляции", "454. Наружный осмотр трубопроводов, проложенных открытым способом или в проходных и полупроходных каналах, может быть произведен без снятия изоляции, однако, в случае появления у лица, проводящего осмотр, сомнений относительно состояния стенок или сварных швов трубопровода, лицо, проводящее осмотр, вправе потребовать частичного или полного удаления изоляции.\nНаружный осмотр трубопроводов при прокладке в непроходных каналах или при бесканальной прокладке производится путем вскрытия грунта отдельных участков и снятия изоляции не реже чем через каждые два километра трубопровода, если иное не предусмотрено в проектной документации и руководстве (инструкции) по эксплуатации трубопровода."]]}};
+const byId = (id) => document.getElementById(id);
+const scene = byId('scene');
+const point = byId('point');
+const choices = byId('choices');
+const feedback = byId('feedback');
+const submit = byId('check');
+const next = byId('next');
+const record = byId('record');
+const toast = byId('record-toast');
+let toastTimer;
+const notice = byId('notice');
+let sceneIndex = 0;
+let taskIndex = 0;
+let answered = false;
+const completed = new Set();
+const found = new Set();
+
+const viewedPoints = new Set();
+const attempts = new Map();
+const practiceStorageKey = 'inspection-kotelnaya-guided-v1';
+function savePractice() {
+  try { localStorage.setItem(practiceStorageKey, JSON.stringify({
+    viewedPoints: [...viewedPoints], attempts: [...attempts], completed: [...completed], reviews: [...reviews]
+  })); } catch { /* Practice remains available when browser storage is unavailable. */ }
+}
+function restorePractice() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(practiceStorageKey) || 'null');
+    if (!saved || !Array.isArray(saved.attempts) || !Array.isArray(saved.completed) || !Array.isArray(saved.reviews) || !Array.isArray(saved.viewedPoints)) return;
+    for (const key of saved.viewedPoints) if (typeof key === 'string') viewedPoints.add(key);
+    for (const entry of saved.attempts) {
+      if (!Array.isArray(entry) || entry.length !== 2) continue;
+      const [index, record] = entry;
+      if (Number.isInteger(index) && data.tasks[index] && record && Number.isInteger(record.count) && record.count > 0 && typeof record.firstCorrect === 'boolean' && ['none','hint','review'].includes(record.help)) attempts.set(index, record);
+    }
+    for (const entry of saved.reviews) {
+      if (!Array.isArray(entry) || entry.length !== 2) continue;
+      const [index, response] = entry;
+      if (Number.isInteger(index) && data.tasks[index] && Array.isArray(response) && response.length === 2 && response.every(value => typeof value === 'string')) reviews.set(index, data.tasks[index].responses[data.tasks[index].correct.join(',')]);
+    }
+    for (const index of saved.completed) {
+      if (Number.isInteger(index) && data.tasks[index] && reviews.has(index) && attempts.has(index)) {
+        completed.add(index);
+        data.tasks[index].defects.forEach(defect => found.add(defect));
+      }
+    }
+  } catch { /* Invalid or unavailable saved state does not prevent practice. */ }
+}
+function trackAttempt(index, correct) {
+  const record = attempts.get(index) || { count: 0, firstCorrect: correct, help: 'none' };
+  record.count += 1;
+  attempts.set(index, record);
+  savePractice();
+}
+function renderSkills() {
+  const groups = [
+    ['Распознавание дефектов', [5,6,7,8,9]],
+    ['Применение норм', [4,14]],
+    ['Принятие решений', [0,1,2,3,10,11,12,13]]
+  ];
+  const container = byId('skills-summary');
+  container.replaceChildren();
+  for (const [title, indices] of groups) {
+    const card = element('section', '', 'skill-card');
+    card.append(element('h4', title));
+    const counts = [0,0];
+    for (const index of indices) {
+      if (!completed.has(index)) continue;
+      const attempt = attempts.get(index);
+      counts[attempt?.firstCorrect ? 0 : 1] += 1;
+    }
+    const bar = element('div', '', 'skill-bar');
+    bar.setAttribute('aria-hidden', 'true');
+    counts.forEach((count, index) => {
+      const segment = element('span', '', ['independent','hinted'][index]);
+      segment.style.width = (count / indices.length * 100) + '%';
+      bar.append(segment);
+    });
+    card.append(bar, element('p', 'Сразу: ' + counts[0] + ' из ' + indices.length),
+      element('p', 'После подсказки: ' + counts[1]));
+    container.append(card);
+  }
+}
+
+const defectTotal = new Set(data.tasks.flatMap(task => task.defects)).size;
+byId('current-title').textContent = byId('title').textContent;
+
+function updateCurrent() {
+  byId('current-status').textContent = 'Задания ' + completed.size + '/' + data.tasks.length +
+    ' · Дефекты ' + found.size + '/' + defectTotal;
+  byId('current-bar').max = data.tasks.length;
+  byId('current-bar').value = completed.size;
+}
+const resize = () => window.parentIFrame?.size?.();
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function sizePhotos() {
+  if (byId('exercise').hidden) return;
+  const content = byId('task-content');
+  const evidence = byId('evidence');
+
+  if (!evidence.hidden && window.innerWidth <= 560) {
+    const outerHeight = node => {
+      if (node.hidden) return 0;
+      const style = getComputedStyle(node);
+      return node.getBoundingClientRect().height +
+        parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+    };
+    const headingHeight = ['question-tools', 'task-title', 'context'].reduce(
+      (sum, id) => sum + outerHeight(byId(id)), 0);
+    const optionHeight = [...choices.children].filter(node => node.tagName !== 'LEGEND').reduce((sum, node) => sum + outerHeight(node), 0);
+    const legendHeight = choices.querySelector('legend')?.getBoundingClientRect().height || 0;
+    const available = content.clientHeight - headingHeight - optionHeight - legendHeight - 25;
+    evidence.style.height = Math.max(36, Math.min(185, available)) + 'px';
+  } else {
+    evidence.style.removeProperty('height');
+  }
+
+  for (const button of content.querySelectorAll('.photo-view')) {
+    const node = button.querySelector('img');
+    if (!node.naturalWidth || button.closest('.match-cards')) continue;
+    const parent = button.parentElement;
+    let width;
+    let height;
+    if (parent.classList.contains('evidence')) {
+      const count = parent.querySelectorAll('.photo-view').length;
+      const stacked = window.innerWidth > 560;
+      width = stacked ? parent.clientWidth - 12 : (parent.clientWidth - 6 * (count - 1)) / count;
+      height = stacked ? (parent.clientHeight - 6 * (count - 1)) / count - 25 : parent.clientHeight - 25;
+    } else if (parent.classList.contains('match')) {
+      width = parent.clientWidth * .36 - 12;
+      height = parent.clientHeight - 32;
+    } else {
+      width = parent.clientWidth - 24;
+      height = parent.clientHeight - 60;
+    }
+    const scale = Math.max(.01, Math.min(1, width / node.naturalWidth, height / node.naturalHeight));
+    const imageWidth = Math.floor(node.naturalWidth * scale);
+    const imageHeight = Math.floor(node.naturalHeight * scale);
+    node.style.width = imageWidth + 'px';
+    node.style.height = imageHeight + 'px';
+    button.style.width = imageWidth + 8 + 'px';
+    button.style.height = imageHeight + 23 + 'px';
+  }
+}
+
+function fitTask() {
+  if (byId('exercise').hidden) return;
+  sizePhotos();
+  const content = byId('task-content');
+  if (content.scrollHeight > content.clientHeight + 2) {
+    byId('exercise').setAttribute('data-compact', '');
+    sizePhotos();
+  }
+}
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(fitTask).observe(byId('task-content'));
+}
+
+function image(src, alt, dimensions) {
+  const button = element('button', '', 'photo-view');
+  button.type = 'button';
+  button.setAttribute('aria-label', 'Увеличить фотографию. ' + alt);
+  const node = element('img');
+  node.src = src;
+  node.alt = alt;
+  node.addEventListener('load', () => {
+    fitTask();
+    resize();
+  });
+  if (dimensions) {
+    const illustration = element('span', '', 'measured-illustration');
+    const layer = element('span', '', 'dimension-layer');
+    layer.setAttribute('aria-hidden', 'true');
+    fillDimensions(layer, dimensions);
+    illustration.append(node, layer);
+    button.append(illustration);
+  } else {
+    button.append(node);
+  }
+  button.append(element('span', 'Увеличить'));
+  button.addEventListener('click', event => {
+    event.preventDefault();
+    showPhoto(src, alt, dimensions);
+  });
+  return button;
+}
+
+function fillDimensions(layer, dimensions = []) {
+  layer.replaceChildren(...dimensions.map(({x, y, text}) => {
+    const mark = element('span', text, 'dimension-mark');
+    mark.style.left = x + '%';
+    mark.style.top = y + '%';
+    return mark;
+  }));
+}
+
+function showPhoto(src, alt, dimensions) {
+  fillDimensions(byId('zoom-dimensions'), dimensions);
+  byId('large-image').src = src;
+  byId('large-image').alt = alt;
+  byId('image-caption').textContent = alt;
+  byId('image-dialog').showModal();
+}
+
+let repositionHint = () => {};
+
+function fitScene() {
+  if (byId('intro').hidden) return;
+  const space = scene.parentElement;
+  const width = Math.max(0, Math.min(space.clientWidth, space.clientHeight * 16 / 9));
+  if (Math.abs(scene.getBoundingClientRect().width - width) > 1) {
+    scene.style.width = width + 'px';
+  }
+  if (!point.hidden) repositionHint();
+}
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(fitScene).observe(scene.parentElement);
+}
+
+function findHintPosition(bounds, anchor, width, height, obstacles) {
+  const inset = 6;
+  const gap = 7;
+  const centerX = (anchor.left + anchor.right - width) / 2;
+  const centerY = (anchor.top + anchor.bottom - height) / 2;
+  const minX = bounds.left + inset;
+  const maxX = bounds.right - width - inset;
+  const minY = bounds.top + inset;
+  const maxY = bounds.bottom - height - inset;
+  if (maxX < minX || maxY < minY) return null;
+  const xValues = [minX, maxX, centerX];
+  const yValues = [minY, maxY, centerY];
+  for (const rect of obstacles) {
+    xValues.push(rect.left - width - gap, rect.right + gap);
+    yValues.push(rect.top - height - gap, rect.bottom + gap);
+  }
+  let nearest = null;
+  let bestDistance = Infinity;
+  for (const x of xValues) {
+    const left = Math.max(minX, Math.min(maxX, x));
+    for (const y of yValues) {
+      const top = Math.max(minY, Math.min(maxY, y));
+      const collides = obstacles.some(rect =>
+        left < rect.right + gap && left + width > rect.left - gap &&
+        top < rect.bottom + gap && top + height > rect.top - gap);
+      if (collides) continue;
+      const distance = Math.hypot(left - centerX, top - centerY);
+      if (distance >= bestDistance) continue;
+      bestDistance = distance;
+      nearest = {left, top};
+    }
+  }
+  return nearest;
+}
+
+function renderScene() {
+  const current = data.scenes[sceneIndex];
+  const illustration = element('img');
+  illustration.src = current.image;
+  illustration.alt = current.alt;
+  illustration.width = 1920;
+  illustration.height = 1080;
+  scene.replaceChildren(illustration, point);
+  illustration.addEventListener('load', fitScene);
+  point.hidden = true;
+  let hovered = null;
+  let focused = null;
+
+  function showPoint(pin, name, hint) {
+    scene.querySelectorAll('.pin').forEach(marker => { marker.dataset.active = String(marker === pin); });
+    if (pin) {
+      viewedPoints.add(pin.dataset.pointKey);
+      pin.dataset.unseen = 'false';
+      pin.querySelector('.question-mark').hidden = true;
+      savePractice();
+    }
+    point.hidden = !pin;
+    if (!pin) return;
+    scene.append(point);
+    point.replaceChildren(element('strong', name), element('span', hint));
+    const bounds = scene.getBoundingClientRect();
+    const anchor = pin.getBoundingClientRect();
+    const width = point.offsetWidth;
+    const height = point.offsetHeight;
+    const obstacles = [...scene.querySelectorAll('.pin'), ...scene.parentElement.querySelectorAll('.scene-controls button')]
+      .map(control => control.getBoundingClientRect());
+    const position = findHintPosition(bounds, anchor, width, height, obstacles);
+    if (!position) {
+      byId('point-slot').append(point);
+      return;
+    }
+    point.style.left = position.left - bounds.left + 'px';
+    point.style.top = position.top - bounds.top + 'px';
+  }
+
+  function restorePoint() {
+    const active = hovered || focused;
+    showPoint(active?.pin, active?.name, active?.hint);
+  }
+
+  repositionHint = restorePoint;
+
+  for (const [x, y, name, hint, indices] of current.points) {
+    const pin = element('span', '', 'pin');
+    const wave = element('span', '', 'wave');
+    wave.setAttribute('aria-hidden', 'true');
+    const pointKey = sceneIndex + ':' + name;
+    const questionMark = element('span', '?', 'question-mark');
+    questionMark.setAttribute('aria-hidden', 'true');
+    questionMark.hidden = viewedPoints.has(pointKey);
+    pin.dataset.pointKey = pointKey;
+    pin.dataset.unseen = String(!viewedPoints.has(pointKey));
+    pin.append(wave, questionMark);
+    pin.tabIndex = 0;
+    pin.setAttribute('role', 'img');
+    const done = indices.length > 0 && indices.every(index => completed.has(index));
+    pin.dataset.pointName = name;
+    pin.dataset.state = done ? 'done' : indices.length ? 'task' : 'hint';
+    pin.setAttribute('aria-label', name + (done ? ' – выполнено' : indices.length ? '' : ' – подсказка'));
+    pin.setAttribute('aria-describedby', 'point');
+    pin.style.setProperty('--x', x + '%');
+    pin.style.setProperty('--y', y + '%');
+    const entry = { pin, name, hint };
+    pin.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'mouse') return;
+      hovered = entry;
+      restorePoint();
+    });
+    pin.addEventListener('pointerleave', () => {
+      hovered = null;
+      restorePoint();
+    });
+    pin.addEventListener('focus', () => {
+      if (!pin.matches(':focus-visible')) return;
+      focused = entry;
+      restorePoint();
+    });
+    pin.addEventListener('blur', () => {
+      focused = null;
+      restorePoint();
+    });
+    pin.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      hovered = focused = null;
+      showPoint(null);
+    });
+    scene.append(pin);
+  }
+  fitScene();
+  resize();
+}
+
+const reviews = new Map();
+let route = data.tasks.map((_, index) => index);
+let routeTitle = 'Все вопросы';
+let routeReferences = new Set();
+
+function blockKey(index) {
+  if (index < 4) return 0;
+  if (index < 5) return 4;
+  if (index < 10) return 5;
+  if (index < 11) return 10;
+  if (index < 14) return 11;
+  return 14;
+}
+
+function openRoute(indices, title) {
+  route = [...indices];
+  routeTitle = title;
+  routeReferences = new Set();
+  taskIndex = route.find(index => !completed.has(index)) ?? route[0];
+  renderTask();
+}
+
+function nextLabel() {
+  if (route.indexOf(taskIndex) < route.length - 1) return 'Далее';
+  return completed.size === data.tasks.length ? 'Итог осмотра' : 'К схеме';
+}
+
+
+function show(id, focusId) {
+  const main = document.querySelector('main');
+  const modal = byId('task-window');
+  const progress = byId('current-progress');
+  const exercise = byId('exercise');
+  main.dataset.view = id === 'exercise' ? 'intro' : id;
+  byId('intro').hidden = id === 'result';
+  byId('result').hidden = id !== 'result';
+  progress.hidden = id === 'intro';
+  byId('start').textContent = completed.size === data.tasks.length ? 'Посмотреть вопросы' : completed.size ? 'Продолжить осмотр' : 'Начать осмотр';
+  updateCurrent();
+  if (id === 'exercise') {
+    modal.insertBefore(progress, exercise);
+    exercise.hidden = false;
+    if (!modal.open) modal.showModal();
+  } else {
+    if (modal.open) modal.close();
+    exercise.hidden = true;
+    main.prepend(progress);
+  }
+  if (id === 'result') { renderSkills(); renderAct(); }
+  const focusTarget = byId(id === 'intro' ? 'start' : focusId);
+  focusTarget?.focus({preventScroll: true});
+  fitScene();
+  resize();
+}
+
+function renderTask() {
+  const task = data.tasks[taskIndex];
+  byId('exercise').removeAttribute('data-compact');
+
+  byId('exercise').dataset.kind = task.matches ? 'matching' : task.sort ? 'sorting' : 'choice';
+  byId('exercise').dataset.layout = task.matches || task.options?.[0]?.image ? 'visual' : 'standard';
+  byId('task-content').scrollTop = 0;
+  submit.textContent = task.reading ? 'Изучить требования' : 'Проверить ответ';
+  byId('norms').textContent = 'Нормативная справка';
+  byId('norms').hidden = !task.reference?.length;
+  byId('step').textContent = task.phase + ' · ' + (taskIndex + 1) + ' из ' + data.tasks.length;
+  byId('task-title').textContent = task.title;
+  byId('context').textContent = task.context || '';
+  byId('context').hidden = !task.context;
+  const evidence = byId('evidence');
+  evidence.replaceChildren(...(task.images || []).map(([src, alt]) => image(src, alt, task.dimensions)));
+  evidence.hidden = !task.images;
+
+
+  feedback.replaceChildren();
+  answered = false;
+  next.hidden = true;
+  submit.hidden = false;
+  choices.disabled = false;
+  byId('previous-task').hidden = route.indexOf(taskIndex) === 0;
+  choices.replaceChildren(element('legend', task.instruction ||
+    (task.sort ? 'Распределите пункты по двум областям' : task.matches ? 'Сопоставьте фото и норму' : task.multiple ? 'Выберите все подходящие варианты' : 'Выберите один вариант')));
+  if (task.sort) {
+    const table = element('table', '', 'task-standards');
+    table.setAttribute('aria-label', 'Выдержки из ФНП № 461');
+    for (const [index, [, text]] of task.reference.entries()) {
+      const row = table.insertRow();
+      const heading = element('th', task.sort[index]);
+      heading.scope = 'row';
+      row.append(heading);
+      row.insertCell().textContent = text;
+    }
+    choices.append(table);
+  }
+  const options = element('div', '', task.options?.[0]?.image ? 'options photos' : 'options');
+  if (task.reading) {
+    choices.replaceChildren(element('p', 'Откройте требования, сопоставьте размеры с конструкцией площадки и завершите осмотр.'));
+  } else if (task.sort) {
+    options.className = 'options sorting';
+    task.sort.forEach((text, index) => {
+      const row = element('label', '', 'sort-card');
+      row.append(element('span', text));
+      const select = element('select');
+      select.setAttribute('aria-label', text + ' – область');
+      select.append(new Option('Выберите область', ''), ...task.labels.map((label, i) => new Option(label, i)));
+      row.append(select);
+      options.append(row);
+    });
+  } else if (task.matches) {
+    options.classList.add('match-cards');
+    task.matches.forEach(([src, alt], index) => {
+      const row = element('div', '', 'match');
+      const select = element('select');
+      select.setAttribute('aria-label', 'Требование для фото ' + (index + 1));
+      select.append(new Option('Выберите требование', ''), ...task.labels.map((label, i) => new Option(label, i)));
+      const picker = element('div', '', 'requirement-picker');
+      const caption = element('span', 'Выберите требование', 'requirement-caption');
+      caption.setAttribute('aria-hidden', 'true');
+      select.addEventListener('change', () => {
+        caption.textContent = select.selectedOptions[0].textContent;
+      });
+      picker.append(caption, select);
+      row.append(image(src, alt), picker);
+      options.append(row);
+    });
+  } else {
+    task.options.forEach((option, index) => {
+      const label = element('label', '', option.image ? 'option photo' : 'option');
+      const input = element('input');
+      input.type = task.multiple ? 'checkbox' : 'radio';
+      input.name = 'option';
+      input.value = index;
+      label.append(input, element('span', option.text));
+      if (option.image) label.append(image(option.image, option.alt));
+      options.append(label);
+    });
+  }
+  if (task.options?.length > 1 && !task.multiple && !task.options[0].image &&
+      task.options.reduce((sum, option) => sum + option.text.length, 0) > 250) {
+    options.classList.add('long-choices');
+    const pager = element('div', '', 'choice-pager');
+    const previous = element('button', 'Предыдущий');
+    const label = element('span');
+    const following = element('button', 'Следующий');
+    previous.type = following.type = 'button';
+    let current = 0;
+    const renderPage = () => {
+      [...options.children].forEach((row, index) => {
+        row.toggleAttribute('data-current', index === current);
+      });
+      label.textContent = 'Вариант ' + (current + 1) + ' из ' + task.options.length;
+      previous.disabled = current === 0;
+      following.disabled = current === task.options.length - 1;
+      fitTask();
+    };
+    previous.addEventListener('click', () => { current -= 1; renderPage(); });
+    following.addEventListener('click', () => { current += 1; renderPage(); });
+    pager.append(previous, label, following);
+    choices.append(pager);
+    renderPage();
+  }
+  if (!task.reading) choices.append(options);
+  show('exercise', 'task-title');
+  byId('step').textContent = routeTitle + ' · ' + (route.indexOf(taskIndex) + 1) + ' из ' + route.length;
+  byId('task-content').scrollTop = 0;
+  byId('review-again').hidden = !reviews.has(taskIndex);
+  if (completed.has(taskIndex)) {
+    next.textContent = nextLabel();
+    next.hidden = false;
+    submit.textContent = task.reading ? 'Изучить требования' : 'Ответить еще раз';
+    if (!task.reading) submit.hidden = true;
+
+  }
+  requestAnimationFrame(() => {
+    fitTask();
+    openBlockMaterials();
+  });
+}
+
+function clearAnswerColors() {
+  for (const field of choices.querySelectorAll('input, select')) {
+    const row = field.closest('.match') || field.parentElement;
+    delete row.dataset.answer;
+    field.removeAttribute('aria-invalid');
+    row.querySelector('.answer-status')?.remove();
+  }
+}
+
+function paintAnswers(task) {
+  const fields = [...choices.querySelectorAll(task.matches || task.sort ? 'select' : 'input')];
+  fields.forEach((field, index) => {
+    const row = field.closest('.match') || field.parentElement;
+    let state = '';
+    if (task.matches || task.sort) {
+      state = field.value === '' ? 'missed' : Number(field.value) === task.correct[index] ? 'correct' : 'wrong';
+    } else if (field.checked) {
+      state = task.correct.includes(index) ? 'correct' : 'wrong';
+    } else if (task.multiple && task.correct.includes(index)) {
+      state = 'missed';
+    }
+    if (!state) return;
+    row.dataset.answer = state;
+    field.setAttribute('aria-invalid', String(state !== 'correct'));
+    const caption = state === 'correct' ? 'Верно' : state === 'wrong' ? 'Перепроверьте' : 'Пропущено';
+    row.append(element('span', caption, 'answer-status'));
+  });
+}
+
+choices.addEventListener('change', () => {
+  if (!answered) submit.hidden = false;
+  if (!answered) {
+    clearAnswerColors();
+
+
+    feedback.replaceChildren();
+  
+    fitTask();
+    resize();
+  }
+});
+
+byId('answer-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (answered) return;
+  const task = data.tasks[taskIndex];
+  if (task.reading) { openReference(); return; }
+  const values = [...choices.querySelectorAll(task.matches || task.sort ? 'select' : 'input:checked')].map(field => field.value);
+  const complete = values.length > 0 && values.every(value => value !== '');
+  if (!complete) {
+    feedback.dataset.result = 'hint';
+    const heading = element('strong', 'Сначала заполните ответ');
+    heading.id = 'answer-heading';
+    feedback.replaceChildren(heading, element('span', task.matches || task.sort ? 'Выберите значение для каждого соответствия.' : 'Выберите вариант ответа, затем нажмите «Проверить ответ».'));
+    byId('answer-next').hidden = true;
+
+    byId('answer-return').textContent = 'К вопросу';
+    byId('answer-dialog').showModal();
+    byId('answer-return').focus({preventScroll: true});
+    return;
+  }
+  const correct = complete && values.length === task.correct.length &&
+    values.every((value, index) => Number(value) === task.correct[index]);
+  feedback.dataset.result = correct ? 'correct' : 'retry';
+  clearAnswerColors();
+  trackAttempt(taskIndex, correct);
+  if (correct) paintAnswers(task);
+  const response = task.responses[values.join(',')];
+  if (correct) reviews.set(taskIndex, response);
+  if (correct) {
+    answered = true;
+    completed.add(taskIndex);
+    task.defects.forEach(defect => found.add(defect));
+    updateCurrent();
+    if (task.defects.length) window.inspectionProgress.update(data.id, task.defects);
+    choices.disabled = true;
+    submit.hidden = true;
+    next.textContent = nextLabel();
+    next.hidden = false;
+  }
+  byId('review-again').hidden = !correct || !reviews.has(taskIndex);
+  savePractice();
+  if (correct) displayReview(response, 'correct');
+  else displayHint(task);
+  fitTask();
+  resize();
+});
+
+function renderAct() {
+  const content = byId('act-preview');
+  content.replaceChildren();
+  for (const [section, records] of data.actSections) {
+    content.append(element('h3', section));
+    const table = element('table', '', 'act-example');
+    const header = table.createTHead().insertRow();
+    for (const label of ['№п/п', 'Перечень выявленных несоответствий (недостатков)', 'Номер пункта и наименование документа, требования которого нарушены']) {
+      const cell = element('th', label);
+      cell.scope = 'col';
+      header.append(cell);
+    }
+    const body = table.createTBody();
+    for (const record of records) {
+      const row = body.insertRow();
+      record.forEach(value => { row.insertCell().textContent = value; });
+    }
+    content.append(table);
+  }
+}
+
+function appendReferences(container, task, compact = false) {
+  const references = task.reference || [];
+  const blocks = references.map(([title, text]) => {
+    const block = element('section', '', 'normative-excerpt');
+    block.append(element('h3', title), element('p', text));
+    return block;
+  });
+  if (!compact || blocks.length < 2) {
+    container.append(...blocks);
+    return;
+  }
+  const navigation = element('div', '', 'normative-navigation');
+  navigation.setAttribute('role', 'group');
+  navigation.setAttribute('aria-label', 'Пункты нормативной справки');
+  const numbers = references.map(([title]) => title.match(/п\.\s*(\d+)/)?.[1] || '');
+  const buttons = references.map(([title], index) => {
+    const number = numbers[index];
+    const duplicate = number && numbers.filter(value => value === number).length > 1;
+    const detail = duplicate ? ' · ' + title.split(',').at(-1).trim() : '';
+    const button = element('button', number ? 'П. ' + number + detail : title);
+    button.type = 'button';
+    button.setAttribute('aria-label', title);
+    button.addEventListener('click', () => select(index));
+    return button;
+  });
+  function select(index) {
+    blocks.forEach((block, current) => { block.hidden = current !== index; });
+    buttons.forEach((button, current) => { button.setAttribute('aria-pressed', String(current === index)); });
+    resize();
+  }
+  navigation.append(...buttons);
+  container.append(navigation, ...blocks);
+  select(0);
+}
+
+byId('reference-close').addEventListener('click', collapseReference);
+byId('reference-dialog').addEventListener('cancel', event => {
+  event.preventDefault();
+  collapseReference();
+});
+
+function collapseReference() {
+  const dialog = byId('reference-dialog');
+  const source = dialog.getBoundingClientRect();
+  dialog.close();
+  const button = byId(byId('block-intro-dialog').open ? 'block-intro-norms' : 'norms');
+  const target = button.getBoundingClientRect();
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const moving = element('div', 'Нормативная справка', 'reference-flight');
+    moving.setAttribute('aria-hidden', 'true');
+    Object.assign(moving.style, {left: source.left + 'px', top: source.top + 'px',
+      width: source.width + 'px', height: source.height + 'px'});
+    byId(byId('block-intro-dialog').open ? 'block-intro-dialog' : 'task-window').append(moving);
+    const animation = moving.animate([
+      {transform: 'translate(0, 0) scale(1)', opacity: .7},
+      {transform: 'translate(' + (target.left - source.left) + 'px, ' + (target.top - source.top) + 'px) scale(' + target.width / source.width + ', ' + target.height / source.height + ')', opacity: .15}
+    ], {duration: 420, easing: 'ease-in-out'});
+    animation.finished.finally(() => moving.remove());
+    button.animate([{boxShadow:'0 0 0 0 #268bd880'}, {boxShadow:'0 0 0 8px #268bd800'}], {duration:700});
+  }
+  button.focus({preventScroll: true});
+}
+
+function openBlockMaterials() {
+  const task = data.tasks[taskIndex];
+  const key = blockKey(taskIndex);
+  if (routeReferences.has(key)) return;
+  if (task.blockIntro === 'pipeline') {
+    routeReferences.add(key);
+    openPipelineIntro();
+  } else if (task.reference?.some(([title]) => title.includes('ФНП'))) {
+    routeReferences.add(key);
+    openReference();
+  }
+}
+function openPipelineIntro() {
+  const intro = data.pipelineIntro;
+  byId('block-intro-title').textContent = intro.title;
+  byId('block-intro-instruction').textContent = intro.instruction;
+  byId('block-intro-image').src = intro.image;
+  const points = byId('block-intro-points');
+  points.replaceChildren();
+  for (const [name, description] of intro.points) {
+    const block = element('section', '', 'block-intro-point');
+    block.append(element('strong', name), element('p', description));
+    points.append(block);
+  }
+  byId('block-intro-dialog').showModal();
+  byId('block-intro-start').focus({preventScroll: true});
+}
+function startPipelineBlock() {
+  byId('block-intro-dialog').close();
+  byId('norms').focus({preventScroll: true});
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    byId('norms').animate([{boxShadow:'0 0 0 0 #268bd880'}, {boxShadow:'0 0 0 8px #268bd800'}], {duration:700});
+  }
+}
+byId('block-intro-start').addEventListener('click', startPipelineBlock);
+byId('block-intro-norms').addEventListener('click', openReference);
+byId('block-intro-dialog').addEventListener('cancel', event => {
+  event.preventDefault();
+  startPipelineBlock();
+});
+
+function openReference() {
+  const task = data.tasks[taskIndex];
+  const content = byId('reference-content');
+  content.replaceChildren();
+  byId('reference-title').textContent = task.referenceImage ? 'Контрольные точки трубопровода' : 'Нормативная справка';
+  if (task.referenceImage) {
+    const illustration = element('img', '', 'reference-image');
+    illustration.src = task.referenceImage;
+    illustration.alt = 'Контрольные точки трубопровода';
+    content.append(illustration, element('p', 'Участки осмотра трубопровода.'));
+  }
+  if (task.blockIntro === 'pipeline') {
+    byId('reference-title').textContent = 'Осмотр трубопровода – нормативная справка';
+    content.append(element('p', data.pipelineIntro.scope));
+    appendReferences(content, {reference: data.pipelineIntro.references}, true);
+  } else {
+    appendReferences(content, task, true);
+  }
+  byId('reference-close').textContent = byId('block-intro-dialog').open ? 'Вернуться к заданию блока' : 'Свернуть и перейти к вопросу';
+  byId('reference-next').hidden = !task.reading;
+  byId('reference-next').textContent = taskIndex === data.tasks.length - 1 && data.tasks.every((_, i) => i === taskIndex || completed.has(i)) ? 'Итог осмотра' : 'Далее';
+  byId('reference-dialog').showModal();
+}
+byId('norms').addEventListener('click', openReference);
+byId('reference-next').addEventListener('click', () => {
+  if (!data.tasks[taskIndex].reading) return;
+  answered = true;
+  completed.add(taskIndex);
+  byId('reference-dialog').close();
+  advanceTask();
+});
+
+function displayHint(task) {
+  const record = attempts.get(taskIndex);
+  if (record && record.help === 'none') record.help = 'hint';
+  savePractice();
+  feedback.dataset.result = 'hint';
+  const heading = element('strong', 'Посмотрите на ситуацию еще раз');
+  heading.id = 'answer-heading';
+  feedback.replaceChildren(heading, element('span', task.hint));
+  byId('answer-next').hidden = true;
+
+  byId('answer-return').textContent = 'Попробовать еще раз';
+  const dialog = byId('answer-dialog');
+  dialog.dataset.mode = 'hint';
+  if (!dialog.open) dialog.showModal();
+  byId('answer-return').focus({preventScroll: true});
+}
+
+
+function displayReview([title, text], status) {
+  if (status !== 'correct') return;
+
+  feedback.dataset.result = status;
+  const heading = element('strong', title);
+  heading.tabIndex = -1;
+  feedback.replaceChildren(heading, element('span', text));
+  appendReferences(feedback, data.tasks[taskIndex]);
+  const dialog = byId('answer-dialog');
+  dialog.dataset.mode = 'review';
+  const correct = status === 'correct';
+  const button = byId('answer-next');
+  button.hidden = !correct;
+  button.textContent = next.textContent;
+  byId('answer-return').textContent = correct ? 'К вопросу' : 'Изменить ответ';
+  heading.id = 'answer-heading';
+  if (!dialog.open) dialog.showModal();
+  (correct ? button : byId('answer-return')).focus({preventScroll: true});
+}
+
+function advanceTask() {
+  if (!completed.has(taskIndex)) return;
+  const position = route.indexOf(taskIndex);
+  if (position + 1 < route.length) {
+    taskIndex = route[position + 1];
+    renderTask();
+  } else if (completed.size === data.tasks.length) {
+    show('result', 'result-title');
+  } else {
+    closeTask();
+  }
+}
+
+next.addEventListener('click', advanceTask);
+byId('answer-next').addEventListener('click', () => {
+  byId('answer-dialog').close();
+  advanceTask();
+});
+byId('answer-return').addEventListener('click', () => {
+  byId('answer-dialog').close();
+  (submit.hidden ? next : submit).focus({preventScroll: true});
+});
+byId('review-again').addEventListener('click', () => {
+  const response = reviews.get(taskIndex);
+  if (response) displayReview(response, 'correct');
+});
+byId('previous-task').addEventListener('click', () => {
+  const position = route.indexOf(taskIndex);
+  if (position < 1) return;
+  taskIndex = route[position - 1];
+  renderTask();
+});
+byId('start').addEventListener('click', () => {
+  openRoute(data.tasks.map((_, index) => index), 'Все вопросы');
+});
+
+byId('switch-scene')?.addEventListener('click', (event) => {
+  sceneIndex = 1 - sceneIndex;
+  event.currentTarget.textContent = sceneIndex ? 'Снаружи котельной' : 'Внутри котельной';
+  renderScene();
+});
+
+function closeTask() {
+  renderScene();
+  show('intro', 'title');
+}
+byId('return-to-scene').addEventListener('click', closeTask);
+byId('close-task').addEventListener('click', closeTask);
+byId('task-window').addEventListener('cancel', event => {
+  event.preventDefault();
+  closeTask();
+});
+
+function restart(message = '') {
+  taskIndex = 0;
+  sceneIndex = 0;
+  answered = false;
+  completed.clear();
+  reviews.clear();
+  found.clear();
+  attempts.clear();
+  viewedPoints.clear();
+  savePractice();
+
+  const switchScene = byId('switch-scene');
+  if (switchScene) switchScene.textContent = 'Внутри котельной';
+  notice.textContent = message;
+  notice.hidden = !message;
+  renderScene();
+  show('intro', message ? 'notice' : 'title');
+}
+
+function notify(message) {
+  clearTimeout(toastTimer);
+  toast.textContent = message;
+  toast.hidden = false;
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+    toast.textContent = '';
+  }, 3000);
+}
+
+record.addEventListener('click', () => {
+  if (byId('result').hidden) return;
+  window.inspectionProgress.update(data.id, [], true);
+  byId('act-download').hidden = false;
+  notify('Акт проверки сформирован');
+});
+restorePractice();
+renderScene();
+show('intro', 'title');
+</script>
+</body>
+</html>
