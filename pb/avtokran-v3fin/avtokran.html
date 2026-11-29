@@ -483,9 +483,113 @@ dialog .actions { padding: 0; }
 #task-window #exercise[data-kind="sorting"] .sort-visual { align-self: start; overflow-anchor: none; }
 #task-window #exercise[data-kind="sorting"] .norm-description { height: auto; max-height: none; overflow-anchor: none; }
 
+
+/* Approved card format: one inline frame, start height plus 200 pixels. */
+main[data-view="exercise"] {
+  --frame-limit: var(--question-frame-height);
+  width: min(100%, var(--start-frame-width, 720px)); max-width: 720px;
+  height: var(--question-frame-height); max-height: none; min-height: 0;
+  padding: 10px; border: 1px solid #cddfeb; border-radius: 20px;
+  display: flex; flex-direction: column;
+}
+main[data-view="exercise"] #task-window[open]:has(#exercise) {
+  position: relative; inset: auto; margin: 0; padding: 0; border: 0;
+  width: 100%; max-width: none; height: 100%; max-height: none;
+  min-height: 0; flex: 1; background: transparent; overflow: hidden;
+  display: flex; flex-direction: column; border-radius: 0;
+}
+main[data-view="exercise"] #task-window #exercise {
+  flex: 1; min-height: 0; height: auto; width: 100%;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto;
+}
+main[data-view="exercise"] #task-window #task-content {
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
+  gap: 8px; min-height: 0; padding: 11px 11px 0;
+  overflow: auto; overflow-anchor: none; scrollbar-gutter: auto;
+}
+main[data-view="exercise"] #task-window #exercise #task-content > :is(.question-tools, #task-title, #context, #choices) {
+  position: static; grid-area: auto; width: 100%; height: auto;
+  flex: none; min-height: 0; margin: 0; align-self: stretch;
+}
+main[data-view="exercise"] #task-window #exercise #task-title { font-size: 17px; line-height: 1.3; }
+main[data-view="exercise"] #task-window .question-tools { flex-wrap: wrap; gap: 6px; }
+main[data-view="exercise"] #task-window .question-tools button { border-radius: 8px; }
+main[data-view="exercise"] #task-window #choices { display: block; padding: 0; }
+main[data-view="exercise"] #task-window #choices > legend { margin: 0 0 6px; }
+main[data-view="exercise"] #task-window #exercise .options.photos {
+  display: grid; grid-template-columns: repeat(var(--photo-columns, 2), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--photo-rows, 2), minmax(0, 1fr));
+  grid-auto-rows: auto; gap: 8px; align-items: stretch;
+  width: 100%; height: var(--photo-gallery-height, 360px); min-height: 0; flex: none;
+}
+main[data-view="exercise"] #task-window #exercise .option.photo {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto; width: 100%; height: 100%;
+  min-width: 0; min-height: 0; margin: 0; padding: 0; gap: 0;
+  border-radius: 10px; background: #fff; overflow: hidden;
+}
+main[data-view="exercise"] #task-window #exercise .option.photo > input {
+  grid-column: 1; grid-row: 2; align-self: center; margin: 7px 0 7px 9px;
+}
+main[data-view="exercise"] #task-window #exercise .option.photo > span:not(.answer-status) {
+  grid-column: 2; grid-row: 2; align-self: center; padding: 7px 88px 7px 6px;
+  font-size: 13px; line-height: 1.4;
+}
+main[data-view="exercise"] #task-window #exercise .option.photo > .photo-view {
+  grid-column: 1 / -1; grid-row: 1; display: block;
+  width: 100%; height: 100%; min-height: 0; max-width: none;
+  border: 0; border-radius: 0; margin: 0; padding: 0; align-self: stretch; justify-self: stretch;
+}
+main[data-view="exercise"] #task-window #exercise .option.photo .photo-view img {
+  display: block; grid-area: auto; width: 100%; height: 100%; min-height: 0;
+  max-height: none; max-width: 100%; object-fit: contain; object-position: center top;
+  border-radius: 9px 9px 0 0;
+}
+main[data-view="exercise"] #task-window #exercise .option.photo .photo-view span {
+  position: absolute; right: 9px; bottom: 8px; font-size: 11px; line-height: 1.2;
+}
+main[data-view="exercise"] #task-window #exercise .option.photo:has(input:checked) { background: #f1f9ff; }
+main[data-view="exercise"] #task-window #exercise .option.photo[data-answer="correct"] { border-color: #21824b; background: #edf9f0; }
+main[data-view="exercise"] #task-window #exercise .option.photo[data-answer="wrong"] { border-color: #c74343; background: #fff0f0; }
+main[data-view="exercise"] #task-window #exercise #task-content > #inspection-workspace {
+  display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.1fr);
+  align-items: stretch; gap: 14px; width: 100%; flex: 1;
+  min-height: 260px; margin: 0; position: static; grid-area: auto;
+}
+main[data-view="exercise"] #task-window #inspection-workspace #evidence {
+  display: flex; flex-direction: column; flex-wrap: nowrap; gap: 8px;
+  width: 100%; height: 100%; min-height: 0; margin: 0; align-items: stretch;
+}
+main[data-view="exercise"] #task-window #inspection-workspace #evidence .photo-view {
+  display: grid; grid-template-rows: minmax(0, 1fr) auto;
+  flex: 1; width: 100%; height: 100%; min-height: 0; max-width: none; margin: 0; padding: 3px;
+}
+main[data-view="exercise"] #task-window #inspection-workspace #evidence img {
+  grid-area: auto; width: 100%; height: 100%; min-height: 0;
+  max-width: 100%; max-height: none; object-fit: contain;
+}
+main[data-view="exercise"] #task-window #inspection-workspace #choices { align-self: center; }
+main[data-view="exercise"] #task-window #exercise[data-kind="sorting"] .sort-workspace {
+  display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr); gap: 12px; align-items: start;
+}
+main[data-view="exercise"] #task-window #exercise[data-kind="sorting"] #evidence img { height: 235px !important; }
+main[data-view="exercise"] #task-window #exercise .actions {
+  padding: 8px 11px; min-height: 56px; background: #fff;
+}
+main[data-view="exercise"] #close-task { top: 7px; right: 7px; }
+#image-dialog, #image-dialog * { cursor: zoom-out; }
+#image-dialog { max-width: calc(100% - 24px); }
+@media (max-width: 560px) {
+  main[data-view="exercise"] { padding: 7px; border-radius: 14px; }
+  main[data-view="exercise"] #task-window #exercise #task-title { font-size: 16px; }
+  main[data-view="exercise"] #task-window #exercise #task-content > #inspection-workspace { grid-template-columns: 1fr; flex: none; }
+  main[data-view="exercise"] #task-window #inspection-workspace #evidence { height: 230px; }
+  main[data-view="exercise"] #task-window #exercise[data-kind="sorting"] .sort-workspace { grid-template-columns: 1fr; }
+  main[data-view="exercise"] #task-window #exercise[data-kind="sorting"] #evidence img { height: 220px !important; }
+}
+
 </style>
 <link rel="stylesheet" href="inspection-progress.css">
-<link rel="stylesheet" href="inspection-layout.css">
 </head>
 <body>
 <main data-view="intro"><div class="current-progress" id="current-progress" hidden="">
@@ -554,7 +658,7 @@ dialog .actions { padding: 0; }
     <button type="button" id="answer-next" class="primary">Далее</button>
   </div>
 </dialog>
-<dialog id="image-dialog" aria-label="Просмотр фотографии">
+<dialog id="image-dialog" aria-label="Просмотр фотографии" aria-description="Нажмите в любом месте, чтобы закрыть фотографию.">
   <img id="large-image" alt="Трещина сварного соединения поворотной рамы" src="inspection-assets/source-crane-weld.png">
   <p id="image-caption">Трещина сварного соединения поворотной рамы</p>
   <form method="dialog" class="actions"><button type="submit" autofocus="">Закрыть фотографию</button></form>
@@ -675,7 +779,34 @@ function element(tag, text, className) {
   return node;
 }
 
-function sizePhotos() { window.inspectionLayout?.refresh(); }
+function sizePhotos() {
+  if (byId('exercise').hidden) return;
+  const content = byId('task-content');
+  const gallery = choices.querySelector('.photos');
+  if (!gallery) return;
+  const outerHeight = node => {
+    const style = getComputedStyle(node);
+    return node.getBoundingClientRect().height + (parseFloat(style.marginTop) || 0) +
+      (parseFloat(style.marginBottom) || 0);
+  };
+  const headingNodes = [...content.children].filter(node => node !== choices && !node.hidden);
+  const style = getComputedStyle(content);
+  const gap = parseFloat(style.rowGap) || 8;
+  const legend = choices.querySelector('legend');
+  const reserved = headingNodes.reduce((total, node) => total + outerHeight(node), 0) +
+    gap * headingNodes.length + (legend ? outerHeight(legend) : 0) +
+    (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+  const columns = content.clientWidth <= 510 ? 1 : 2;
+  const rows = Math.ceil(gallery.children.length / columns);
+  const minimum = rows * (columns === 1 ? 220 : 170) + 8 * (rows - 1);
+  const height = Math.max(minimum, Math.floor(content.clientHeight - reserved));
+  const set = (key, value) => {
+    if (gallery.style.getPropertyValue(key) !== value) gallery.style.setProperty(key, value);
+  };
+  set('--photo-columns', String(columns));
+  set('--photo-rows', String(rows));
+  set('--photo-gallery-height', height + 'px');
+}
 
 function measureNormPreviews() {
   for (const button of choices.querySelectorAll('.norm-description')) {
@@ -708,16 +839,8 @@ function preserveQuestionScroll(change, savedTop) {
 
 function fitTask() {
   if (byId('exercise').hidden) return;
-  if (data.tasks[taskIndex].sort) {
-    measureNormPreviews();
-    return;
-  }
-  sizePhotos();
-  const content = byId('task-content');
-  if (content.scrollHeight > content.clientHeight + 2) {
-    byId('exercise').setAttribute('data-compact', '');
-    sizePhotos();
-  }
+  if (data.tasks[taskIndex].sort) measureNormPreviews();
+  else sizePhotos();
 }
 if (typeof ResizeObserver !== 'undefined') {
   new ResizeObserver(fitTask).observe(byId('task-content'));
@@ -902,8 +1025,14 @@ function show(id, focusId) {
   const modal = byId('task-window');
   const progress = byId('current-progress');
   const exercise = byId('exercise');
-  main.dataset.view = id === 'exercise' ? 'intro' : id;
-  byId('intro').hidden = id === 'result';
+  if (id === 'exercise' && !modal.open) {
+    // Capture the visible start frame once; the question height stays stable across tasks.
+    const bounds = main.getBoundingClientRect();
+    main.style.setProperty('--start-frame-width', bounds.width + 'px');
+    main.style.setProperty('--question-frame-height', (bounds.height + 200) + 'px');
+  }
+  main.dataset.view = id;
+  byId('intro').hidden = id !== 'intro';
   byId('result').hidden = id !== 'result';
   progress.hidden = id === 'intro';
   byId('start').textContent = completed.size === data.tasks.length ? 'Посмотреть вопросы' : completed.size ? 'Продолжить осмотр' : 'Начать осмотр';
@@ -911,12 +1040,19 @@ function show(id, focusId) {
   if (id === 'exercise') {
     modal.insertBefore(progress, exercise);
     exercise.hidden = false;
-    window.inspectionLayout?.prepare();
-    if (!modal.open) modal.showModal();
+    if (!modal.open) modal.show();
   } else {
+    for (const dialogId of ['image-dialog', 'answer-dialog', 'reference-dialog']) {
+      const dialog = byId(dialogId);
+      if (dialog.open) dialog.close();
+    }
     if (modal.open) modal.close();
     exercise.hidden = true;
     main.prepend(progress);
+    if (id === 'intro') {
+      main.style.removeProperty('--question-frame-height');
+      main.style.removeProperty('--start-frame-width');
+    }
   }
   if (id === 'result') { renderSkills(); renderAct(); renderScene(); }
   const focusTarget = byId(id === 'intro' ? 'start' : focusId);
@@ -926,7 +1062,12 @@ function show(id, focusId) {
 }
 
 function renderTask() {
-  // Return the shared image container before replacing the previous question.
+  // Restore shared nodes before replacing the preceding question's workspace.
+  const previousWorkspace = byId('inspection-workspace');
+  if (previousWorkspace) {
+    byId('task-content').append(byId('evidence'), choices);
+    previousWorkspace.remove();
+  }
   if (byId('sort-workspace')) byId('task-content').append(byId('evidence'));
   const task = data.tasks[taskIndex];
   byId('exercise').removeAttribute('data-compact');
@@ -1204,6 +1345,12 @@ function renderTask() {
     renderPage();
   }
   if (!task.reading && !task.sort) choices.append(options);
+  if (!task.sort && task.images?.length) {
+    const workspace = element('div', '', 'inspection-workspace');
+    workspace.id = 'inspection-workspace';
+    byId('task-content').append(workspace);
+    workspace.append(evidence, choices);
+  }
   show('exercise', 'task-title');
   byId('task-content').scrollTop = 0;
   byId('review-again').hidden = !reviews.has(taskIndex);
@@ -1586,11 +1733,26 @@ record.addEventListener('click', () => {
   restart();
   notify('Замечания внесены в акт');
 });
+
+// A subsequent click anywhere dismisses only the enlarged photograph.
+document.addEventListener('click', event => {
+  const dialog = byId('image-dialog');
+  if (!dialog.open) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  dialog.close();
+}, true);
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !byId('task-window').open) return;
+  if (['image-dialog', 'answer-dialog', 'reference-dialog'].some(id => byId(id).open)) return;
+  event.preventDefault();
+  closeTask();
+});
+
 restorePractice();
 renderScene();
 show('intro', 'title');
 </script>
 
 
-<script src="inspection-layout.js"></script>
 </body></html>
