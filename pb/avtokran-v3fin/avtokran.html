@@ -485,6 +485,7 @@ dialog .actions { padding: 0; }
 
 </style>
 <link rel="stylesheet" href="inspection-progress.css">
+<link rel="stylesheet" href="inspection-layout.css">
 </head>
 <body>
 <main data-view="intro"><div class="current-progress" id="current-progress" hidden="">
@@ -674,56 +675,7 @@ function element(tag, text, className) {
   return node;
 }
 
-function sizePhotos() {
-  if (byId('exercise').hidden) return;
-  if (data.tasks[taskIndex].sort) { byId('evidence').style.removeProperty('height'); return; }
-  const content = byId('task-content');
-  const evidence = byId('evidence');
-
-  if (!evidence.hidden && window.innerWidth <= 560) {
-    const outerHeight = node => {
-      if (node.hidden) return 0;
-      const style = getComputedStyle(node);
-      return node.getBoundingClientRect().height +
-        parseFloat(style.marginTop) + parseFloat(style.marginBottom);
-    };
-    const headingHeight = ['question-tools', 'task-title', 'context'].reduce(
-      (sum, id) => sum + outerHeight(byId(id)), 0);
-    const optionHeight = [...choices.children].filter(node => node.tagName !== 'LEGEND').reduce((sum, node) => sum + outerHeight(node), 0);
-    const legendHeight = choices.querySelector('legend')?.getBoundingClientRect().height || 0;
-    const available = content.clientHeight - headingHeight - optionHeight - legendHeight - 25;
-    evidence.style.height = Math.max(36, Math.min(185, available)) + 'px';
-  } else {
-    evidence.style.removeProperty('height');
-  }
-
-  for (const button of content.querySelectorAll('.photo-view')) {
-    const node = button.querySelector('img');
-    if (!node.naturalWidth) continue;
-    const parent = button.parentElement;
-    let width;
-    let height;
-    if (parent.classList.contains('evidence')) {
-      const count = parent.querySelectorAll('.photo-view').length;
-      const stacked = window.innerWidth > 560;
-      width = stacked ? parent.clientWidth - 12 : (parent.clientWidth - 6 * (count - 1)) / count;
-      height = stacked ? (parent.clientHeight - 6 * (count - 1)) / count - 25 : parent.clientHeight - 25;
-    } else if (parent.classList.contains('match')) {
-      width = parent.clientWidth * .36 - 12;
-      height = parent.clientHeight - 32;
-    } else {
-      width = parent.clientWidth - 24;
-      height = parent.clientHeight - 60;
-    }
-    const scale = Math.max(.01, Math.min(1, width / node.naturalWidth, height / node.naturalHeight));
-    const imageWidth = Math.floor(node.naturalWidth * scale);
-    const imageHeight = Math.floor(node.naturalHeight * scale);
-    node.style.width = imageWidth + 'px';
-    node.style.height = imageHeight + 'px';
-    button.style.width = imageWidth + 8 + 'px';
-    button.style.height = imageHeight + 23 + 'px';
-  }
-}
+function sizePhotos() { window.inspectionLayout?.refresh(); }
 
 function measureNormPreviews() {
   for (const button of choices.querySelectorAll('.norm-description')) {
@@ -959,6 +911,7 @@ function show(id, focusId) {
   if (id === 'exercise') {
     modal.insertBefore(progress, exercise);
     exercise.hidden = false;
+    window.inspectionLayout?.prepare();
     if (!modal.open) modal.showModal();
   } else {
     if (modal.open) modal.close();
@@ -1639,4 +1592,5 @@ show('intro', 'title');
 </script>
 
 
+<script src="inspection-layout.js"></script>
 </body></html>
