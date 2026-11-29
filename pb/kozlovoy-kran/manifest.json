@@ -1,0 +1,18 @@
+{
+  "prepared_on": "2026-11-29",
+  "status": "approved",
+  "entry": "kozlovoy-kran.html",
+  "source": "gotovye-interaktivy-v10/kozlovoy-kran.html",
+  "files": {
+    "README.md": "37f6dfea281b5cd3374823a2e02af379cfd2faee50253c0011127f77d914c194",
+    "inspection-assets/gantry-crane.png": "3c0058bb8e770843d0e8a97cf189809f6dca24b88de091a5881bc7813bcfd58d",
+    "inspection-assets/source-gantry-braces.png": "75558dc623a056819ab7e4e90cb3d4770870f1de87d2477259d367069be7a106",
+    "inspection-assets/source-gantry-tie.png": "9ca796c56152503f714ee60eef7f28829b04aa79d5c7e6587835cd0d932b681f",
+    "inspection-assets/source-gantry-weld.png": "08d1ab07b43f789bcd12bb933d619ebce98bbee9fad518d5cc94ac270a108955",
+    "inspection-progress.css": "ff16e699856375b8449f1f4c94af38d690ec52b5a685f9e9cd56b3f16d499fbd",
+    "inspection-progress.js": "b7597270f7120ec3de499ee771d9003ca1bb40cc36ec81457fecb38e7d75b91b",
+    "kozlovoy-kran.html": "7817261c14b7daa10758e06248a1a1292c712a903b041d7425e3bc2c69eb6930"
+  },
+  "mechanic": "three-single-choice-photo-questions",
+  "approved_on": "2026-11-29"
+}
