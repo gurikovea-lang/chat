@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Обзор производственной площадки</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: #1e293b;
+      background: #fff;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main { max-width: 720px; margin: auto; }
+    .map { position: relative; }
+    .map > img { border-radius: 24px; }
+    img { display: block; width: 100%; height: auto; }
+    .marker {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      transform: translate(-50%, -50%);
+      width: min(44px, 11%);
+      height: min(44px, 12.5%);
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: help;
+    }
+    .marker::before, .marker::after, .wave {
+      position: absolute;
+      inset: 0;
+      width: 50%;
+      height: 50%;
+      margin: auto;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .marker::before {
+      content: "";
+      background: #268bd8;
+      opacity: .49;
+    }
+    .marker::after, .wave {
+      content: "";
+      border: 1px solid #268bd8;
+      animation: marker-wave 2.8s ease-out infinite;
+    }
+    .wave { animation-delay: -1.4s; }
+    @keyframes marker-wave {
+      from { transform: scale(.85); opacity: .72; }
+      to { transform: scale(2.1); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .marker::after, .wave { display: none; }
+    }
+    button:focus-visible { outline: 3px solid #164b81; outline-offset: 2px; }
+    .label {
+      position: absolute;
+      z-index: 1;
+      top: max(32px, calc(var(--y) - 20px));
+      left: clamp(78px, var(--x), calc(100% - 78px));
+      width: max-content;
+      max-width: min(148px, 100%);
+      transform: translate(-50%, -100%);
+      padding: 4px 8px;
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      background: #fffffff5;
+      box-shadow: 0 2px 6px #1e293b26;
+      color: #1e293b;
+      text-align: center;
+      font-size: .8125rem;
+      font-weight: 600;
+      line-height: 1.25;
+      pointer-events: none;
+    }
+  
+    .map > img { border-radius: 24px; corner-shape: squircle; }
+    .marker { border-radius: 50%; }
+    .marker::before { transition: background .18s ease, opacity .18s ease; }
+    .marker[data-active="true"]::before { background: #155a96; opacity: .95; box-shadow: 0 0 0 3px #ffffffd9, 0 0 0 5px #268bd85c; }
+    .marker[data-active="true"]::after, .marker[data-active="true"] .wave { animation-play-state: paused; opacity: 0; }
+    .marker .question-mark { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: clamp(11px, 1.8vw, 17px); font-weight: 750; z-index: 1; pointer-events: none; text-shadow: 0 1px 2px #123f68; }
+    .marker[data-unseen="true"]::before { opacity: .82; }
+    .marker .question-mark[hidden], [hidden] { display: none !important; }
+    .label { top: 0; left: 0; transform: none; z-index: 2; }
+    #hint-slot .label { position: static; max-width: 100%; width: auto; margin-top: 6px; }
+  </style>
+
+</head>
+<body>
+  <main>
+    <div class="map">
+      <img src="site-plan.png" width="1448" height="1086" alt="Общий план производственной площадки с четырьмя объектами">
+      <button class="marker" type="button" style="--x: 47%; --y: 53%" aria-label="Автокран" ><span class="wave" aria-hidden="true"></span><span class="question-mark" aria-hidden="true">?</span></button>
+      <button class="marker" type="button" style="--x: 59%; --y: 29%" aria-label="Козловой кран" ><span class="wave" aria-hidden="true"></span><span class="question-mark" aria-hidden="true">?</span></button>
+      <button class="marker" type="button" style="--x: 17%; --y: 30%" aria-label="Мазутохранилище" ><span class="wave" aria-hidden="true"></span><span class="question-mark" aria-hidden="true">?</span></button>
+      <button class="marker" type="button" style="--x: 17%; --y: 72%" aria-label="Котельная" ><span class="wave" aria-hidden="true"></span><span class="question-mark" aria-hidden="true">?</span></button>
+      <div class="label" id="object-label" role="tooltip" hidden></div>
+    </div>
+    <div id="hint-slot"></div>
+  </main>
+  <script src="iframeResizer.contentWindow.min.js"></script>
+  <script>
+function findHintPosition(bounds, anchor, width, height, obstacles) {
+  const inset = 6;
+  const gap = 7;
+  const centerX = (anchor.left + anchor.right - width) / 2;
+  const centerY = (anchor.top + anchor.bottom - height) / 2;
+  const minX = bounds.left + inset;
+  const maxX = bounds.right - width - inset;
+  const minY = bounds.top + inset;
+  const maxY = bounds.bottom - height - inset;
+  if (maxX < minX || maxY < minY) return null;
+  const xValues = [minX, maxX, centerX];
+  const yValues = [minY, maxY, centerY];
+  for (const rect of obstacles) {
+    xValues.push(rect.left - width - gap, rect.right + gap);
+    yValues.push(rect.top - height - gap, rect.bottom + gap);
+  }
+  let nearest = null;
+  let bestDistance = Infinity;
+  for (const x of xValues) {
+    const left = Math.max(minX, Math.min(maxX, x));
+    for (const y of yValues) {
+      const top = Math.max(minY, Math.min(maxY, y));
+      const collides = obstacles.some(rect =>
+        left < rect.right + gap && left + width > rect.left - gap &&
+        top < rect.bottom + gap && top + height > rect.top - gap);
+      if (collides) continue;
+      const distance = Math.hypot(left - centerX, top - centerY);
+      if (distance >= bestDistance) continue;
+      bestDistance = distance;
+      nearest = {left, top};
+    }
+  }
+  return nearest;
+}
+
+
+const map = document.querySelector('.map');
+const markers = [...map.querySelectorAll('.marker')];
+const label = document.getElementById('object-label');
+const slot = document.getElementById('hint-slot');
+const storageKey = 'inspection-site-plan-seen-v1';
+let seen = new Set();
+try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (Array.isArray(saved)) seen = new Set(saved); } catch {}
+let hovered = null;
+let focused = null;
+let current = null;
+function saveSeen() { try { localStorage.setItem(storageKey, JSON.stringify([...seen])); } catch {} }
+function resize() { window.parentIFrame?.size?.(); }
+function showLabel(marker) {
+  current = marker;
+  markers.forEach(point => point.dataset.active = String(point === marker));
+  label.hidden = !marker;
+  if (!marker) { map.append(label); resize(); return; }
+  label.textContent = marker.dataset.name;
+  map.append(label);
+  const bounds = map.getBoundingClientRect();
+  const obstacles = markers.map(point => point.getBoundingClientRect());
+  const position = findHintPosition(bounds, marker.getBoundingClientRect(), label.offsetWidth, label.offsetHeight, obstacles);
+  if (position) { label.style.left = position.left - bounds.left + 'px'; label.style.top = position.top - bounds.top + 'px'; }
+  else { slot.append(label); label.style.removeProperty('left'); label.style.removeProperty('top'); }
+  seen.add(marker.dataset.name);
+  marker.dataset.unseen = 'false';
+  marker.querySelector('.question-mark').hidden = true;
+  marker.setAttribute('aria-label', marker.dataset.name + '. Описание просмотрено');
+  saveSeen(); resize();
+}
+for (const marker of markers) {
+  marker.dataset.name = marker.getAttribute('aria-label');
+  marker.dataset.unseen = String(!seen.has(marker.dataset.name));
+  marker.querySelector('.question-mark').hidden = seen.has(marker.dataset.name);
+  marker.setAttribute('aria-describedby', 'object-label');
+  marker.addEventListener('pointerenter', event => { if (event.pointerType === 'touch') return; hovered = marker; showLabel(marker); });
+  marker.addEventListener('pointerleave', () => { if (hovered === marker) hovered = null; showLabel(focused); });
+  marker.addEventListener('focus', () => { focused = marker; showLabel(marker); });
+  marker.addEventListener('blur', () => { if (focused === marker) focused = null; showLabel(hovered); });
+  marker.addEventListener('click', event => event.preventDefault());
+}
+map.addEventListener('keydown', event => { if (event.key === 'Escape') { hovered = null; focused = null; showLabel(null); } });
+window.addEventListener('resize', () => { if (current) showLabel(current); });
+if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (current) showLabel(current); }).observe(map);
+  </script>
+</body>
+</html>

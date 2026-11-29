@@ -1,0 +1,13 @@
+{
+  "approved_on": "2026-11-29",
+  "status": "approved",
+  "entry": "obshchiy-plan.html",
+  "source": "gotovye-interaktivy-v10/obshchiy-plan.html",
+  "updated_on": "2026-11-29",
+  "files": {
+    "README.md": "d112c8e388235f6a576b8d68536a68dd18e60ea616cfe0697b5e238141f507af",
+    "iframeResizer.contentWindow.min.js": "115f4854ff657ac1c116497f31f64731ccf9c7e9b7ef89226bd4dd06ae00a982",
+    "obshchiy-plan.html": "c331562887e48f0b119ae4aeba1865188bb24129625a9adb93ecff211e1eb2c9",
+    "site-plan.png": "cde3c47a0adf74440fb1d96b2d16108300c196b44cfc59c5a91676d44a0649bf"
+  }
+}
