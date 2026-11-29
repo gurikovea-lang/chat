@@ -1,0 +1,25 @@
+{
+  "approved_on": "2026-11-29",
+  "status": "approved",
+  "entry": "mazutokhranilishche.html",
+  "source": "review-trainers/mazutokhranilishche/mazutokhranilishche.html",
+  "files": {
+    "README.md": "6013cc160ac0f5d1f06ca2f649287fbe7eaa7912c77de5ec6dfdb6c6e4e78f75",
+    "asset-sources.md": "2225099c4e91d551705a2959b7fc04f848c1fdec02245e01ec11bbeb9fbf261c",
+    "inspection-act.docx": "713534b7d7e151104e2fb07c777999c2b8c95ed404d69df5a033af5d4fc5d214",
+    "inspection-assets/69f98a-choice-1-0.png": "05f2f929b91178e31a5906645d00e6204e2330290da6011b9296561bf0d32c38",
+    "inspection-assets/69f98a-choice-1-1.png": "e3c1d08eac9888e011bbdd3ebbbd1e195f29ede277f539ab98e4c67c51918e0e",
+    "inspection-assets/69f98a-choice-1-2.png": "b3630d735fe35353600bb98ca5bb0764f900ac56c51062adb58984702af48f4c",
+    "inspection-assets/fuel-storage.png": "d74eeaeede019e90d8f632f6fbf28273cdd1e399cda8f2269ad29856df0b4bf6",
+    "inspection-assets/source-tank-apron.png": "7d8555e41873486edeb83202d7b110f03aa8233057ed53e731b9d86ea3fba193",
+    "inspection-assets/source-tank-coating1.png": "0748b7e64c3ad90e3ca68ce22a3eee9bfd4d0f6016c4abd903c3d3754e1ea6f7",
+    "inspection-assets/source-tank-coating2.png": "7a44c28fadb9902294f52a6a7700f9b84d47563db7d7b809895ccc9b497b494c",
+    "inspection-assets/source-tank-stair1.png": "721ea39596bd7d74c0b870722be6168c15a7660d72ead8717badc0d9f82f8bd7",
+    "inspection-assets/source-tank-stair2.png": "b45276ac9e99a9884f4b5bae538d5835e329512e6964ed485de615aca90377b9",
+    "inspection-assets/source-tank-whole.png": "b8cef28166dbf248134998e0983c2c0f447e6f90dde8af6586584b8b75bc0dd4",
+    "inspection-assets/tank-apron-crack-2016.png": "e8ec81c0112eeafb45101e357810c168da09a01a2cfca8951d8de85edde053c6",
+    "inspection-progress.css": "ff16e699856375b8449f1f4c94af38d690ec52b5a685f9e9cd56b3f16d499fbd",
+    "inspection-progress.js": "b7597270f7120ec3de499ee771d9003ca1bb40cc36ec81457fecb38e7d75b91b",
+    "mazutokhranilishche.html": "eb14ef0764c6cd89a59ac31e06c2b74cc3e0a54d7668a50ff271e3c5a7bebd6e"
+  }
+}
