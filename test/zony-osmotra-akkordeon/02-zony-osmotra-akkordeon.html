@@ -37,7 +37,7 @@
         .accordion {
             display: flex;
             flex-direction: column;
-            gap: 1.25rem;
+            gap: .85rem;
         }
 
         .accordion-item {
@@ -52,7 +52,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 1.2rem 1.6rem;
+            padding: .9rem 1.35rem;
             background: var(--sky);
             color: var(--navy);
             cursor: pointer;
@@ -72,7 +72,7 @@
             color: inherit;
             text-align: left;
             font-family: inherit;
-            font-size: 1.3rem;
+            font-size: 1.18rem;
             font-weight: 700;
             line-height: 1.25;
             letter-spacing: -.2px;
@@ -90,13 +90,13 @@
         .accordion-icon {
             display: grid;
             place-items: center;
-            flex: 0 0 1.85rem;
-            height: 1.85rem;
-            margin-left: 1rem;
+            flex: 0 0 1.65rem;
+            height: 1.65rem;
+            margin-left: .75rem;
             border-radius: 50%;
             background: #dbeafa;
             color: var(--navy);
-            font-size: 1.4rem;
+            font-size: 1.25rem;
             font-weight: 600;
             line-height: 1;
             user-select: none;
@@ -163,19 +163,11 @@
         }
 
         .qa-question {
-            display: flex;
-            align-items: center;
-            gap: 8px;
             margin-bottom: .5rem;
             color: var(--ink);
             font-size: 1rem;
             font-weight: 700;
             line-height: 1.4;
-        }
-
-        .qa-question::before {
-            content: "❓";
-            font-size: 1.1rem;
         }
 
         .btn-answer {
@@ -222,8 +214,9 @@
         }
 
         @media (max-width: 550px) {
-            body, .accordion-header { padding: 1rem; }
-            .accordion-header button { font-size: 1.1rem; }
+            body { padding: 1rem; }
+            .accordion-header { padding: .75rem .9rem; }
+            .accordion-header button { font-size: 1.05rem; }
             .accordion-item.active .accordion-content { padding: .2rem 1rem 1.4rem; }
         }
 
@@ -236,12 +229,12 @@
 <div class="container">
     <div class="accordion" id="accordionRoot">
         <!-- Секция 1: Зоны доступа и обстановка -->
-        <div class="accordion-item active" id="item1">
+        <div class="accordion-item" id="item1">
             <div class="accordion-header">
-                <button type="button" aria-expanded="true" aria-controls="panel1">📍 1. Зоны доступа и обстановка</button>
-                <span class="accordion-icon" aria-hidden="true">−</span>
+                <button type="button" aria-expanded="false" aria-controls="panel1">1. Зоны доступа и обстановка</button>
+                <span class="accordion-icon" aria-hidden="true">+</span>
             </div>
-            <div class="accordion-content-wrapper" id="panel1">
+            <div class="accordion-content-wrapper" id="panel1" inert>
                 <div class="accordion-content">
                     <ul class="info-list">
                         <li>Состояние знаков безопасности (целостность, видимость, соответствие нормам)</li>
@@ -250,7 +243,7 @@
                         <li>Отсутствие захламленности в проходах, на лестницах, путях эвакуации</li>
                         <li>Свободный доступ к средствам пожаротушения и аварийным выходам</li>
                     </ul>
-                    <div class="footnote">⚠️ При выявлении нарушений — ограничить доступ до устранения.</div>
+                    <div class="footnote">При выявлении нарушений — ограничить доступ до устранения.</div>
                 </div>
             </div>
         </div>
@@ -258,19 +251,19 @@
         <!-- Секция 2: Оборудование -->
         <div class="accordion-item" id="item2">
             <div class="accordion-header">
-                <button type="button" aria-expanded="false" aria-controls="panel2">⚙️ 2. Оборудование (сосуды, аппараты, арматура)</button>
+                <button type="button" aria-expanded="false" aria-controls="panel2">2. Оборудование (сосуды, аппараты, арматура)</button>
                 <span class="accordion-icon" aria-hidden="true">+</span>
             </div>
             <div class="accordion-content-wrapper" id="panel2" inert>
                 <div class="accordion-content">
-                    <div class="sub-section-title">🛠️ Визуальный и документарный контроль</div>
+                    <div class="sub-section-title">Визуальный и документарный контроль</div>
                     <ul class="info-list">
                         <li>Соответствие заводских номеров данным реестра (паспорт/журнал учёта)</li>
                         <li>Наличие табличек с рабочим давлением и датой следующего освидетельствования</li>
                         <li>Отсутствие подтеканий, коррозии, трещин на корпусе и соединениях</li>
                         <li>Исправность блокировок, предохранительных клапанов, наличие пломб и акта настройки</li>
                     </ul>
-                    <div class="footnote">📋 Рекомендуется фотофиксация несоответствий для отчета.</div>
+                    <div class="footnote">Рекомендуется фотофиксация несоответствий для отчета.</div>
                 </div>
             </div>
         </div>
@@ -278,19 +271,19 @@
         <!-- Секция 3: Персонал + интерактивный опрос -->
         <div class="accordion-item" id="item3">
             <div class="accordion-header">
-                <button type="button" aria-expanded="false" aria-controls="panel3">🧑‍💼 3. Персонал (опрос знаний)</button>
+                <button type="button" aria-expanded="false" aria-controls="panel3">3. Персонал (опрос знаний)</button>
                 <span class="accordion-icon" aria-hidden="true">+</span>
             </div>
             <div class="accordion-content-wrapper" id="panel3" inert>
                 <div class="accordion-content">
-                    <div class="sub-section-title">🗣️ Краткий опрос для проверки действий в нештатной ситуации</div>
+                    <div class="sub-section-title">Краткий опрос для проверки действий в нештатной ситуации</div>
                     
                     <!-- Вопрос 1 -->
                     <div class="qa-block">
                         <div class="qa-question">Как действовать при срабатывании газоанализатора на ПДК (предельно допустимую концентрацию)?</div>
-                        <button type="button" class="btn-answer" data-answer="ans1" aria-controls="ans1" aria-expanded="false">📘 Показать алгоритм</button>
+                        <button type="button" class="btn-answer" data-answer="ans1" aria-controls="ans1" aria-expanded="false">Показать алгоритм</button>
                         <div id="ans1" class="answer-text">
-                            ✅ <strong>Правильный порядок действий:</strong><br>
+                            <strong>Правильный порядок действий:</strong><br>
                             1. Немедленно прекратить работы в опасной зоне.<br>
                             2. Эвакуироваться, используя СИЗОД (при наличии).<br>
                             3. Сообщить руководителю смены / диспетчеру.<br>
@@ -302,16 +295,16 @@
                     <!-- Вопрос 2 -->
                     <div class="qa-block">
                         <div class="qa-question">Каковы сигналы оповещения при аварии / загазованности? Ваши действия?</div>
-                        <button type="button" class="btn-answer" data-answer="ans2" aria-controls="ans2" aria-expanded="false">📢 Показать эталон</button>
+                        <button type="button" class="btn-answer" data-answer="ans2" aria-controls="ans2" aria-expanded="false">Показать эталон</button>
                         <div id="ans2" class="answer-text">
-                            🚨 <strong>Сигналы и действия персонала:</strong><br>
+                            <strong>Сигналы и действия персонала:</strong><br>
                             • Прерывистый звуковой сигнал + световое табло «ГАЗ» — немедленная эвакуация.<br>
                             • Речевое оповещение: действовать согласно плану эвакуации.<br>
                             • При достижении 1-го порога: проветрить, не включать электроприборы, сообщить ответственному.<br>
                             • При 2-м пороге (аварийный уровень): выход из зоны, отсечение подачи газа, вызов аварийных служб.
                         </div>
                     </div>
-                    <div class="footnote">📌 Важно: фиксировать факт опроса в журнале, при неудовлетворительных ответах — провести внеплановый инструктаж.</div>
+                    <div class="footnote">Важно: фиксировать факт опроса в журнале, при неудовлетворительных ответах — провести внеплановый инструктаж.</div>
                 </div>
             </div>
         </div>
@@ -372,9 +365,9 @@
                         this.setAttribute('aria-expanded', String(isVisible));
                         // Меняем текст кнопки в зависимости от видимости ответа
                         if (targetId === 'ans1') {
-                            this.textContent = isVisible ? '📖 Скрыть ответ' : '📘 Показать алгоритм';
+                            this.textContent = isVisible ? 'Скрыть ответ' : 'Показать алгоритм';
                         } else if (targetId === 'ans2') {
-                            this.textContent = isVisible ? '📖 Скрыть ответ' : '📢 Показать эталон';
+                            this.textContent = isVisible ? 'Скрыть ответ' : 'Показать эталон';
                         }
                     }
                 }
