@@ -31,7 +31,7 @@
     #found-count { font-weight:700; }
     .inspection-map {
         --lens-radius:clamp(48px, 12vw, 76px);
-        --lens-zoom:1.8;
+        --lens-zoom:1.4;
         position:relative; overflow:hidden; overflow:clip; isolation:isolate; border-radius:14px;
         background:#29475d; cursor:crosshair; touch-action:pinch-zoom;
         user-select:none; -webkit-touch-callout:none;
@@ -270,11 +270,19 @@
         try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { /* Keep progress in the current page. */ }
     }
 
+    function measureFrameHeight() {
+        const body = document.body;
+        const bottomMargin = parseFloat(getComputedStyle(body).marginBottom) || 0;
+        // The parent can add body spacing or round the frame down at fractional zoom.
+        const roundingAllowance = 3;
+        return Math.ceil(body.getBoundingClientRect().bottom + window.scrollY + bottomMargin) + roundingAllowance;
+    }
+
     function resize() {
         if (resizeRequest !== undefined) return;
         resizeRequest = requestAnimationFrame(() => {
             resizeRequest = undefined;
-            window.parentIFrame?.size?.(Math.ceil(trainer.getBoundingClientRect().height));
+            window.parentIFrame?.size?.();
         });
     }
 
@@ -712,7 +720,7 @@
         positionTooltip();
     });
     trainer.addEventListener('load', resize, true);
-    window.iFrameResizer = { heightCalculationMethod:'taggedElement', onReady:resize };
+    window.iFrameResizer = { heightCalculationMethod:measureFrameHeight, onReady:resize };
     if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(trainer);
     renderInspection();
 })();
