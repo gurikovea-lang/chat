@@ -1,729 +1,313 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Диагностика оборудования под давлением</title>
-<style>
-    :root { color-scheme:light; --ink:#152d42; --muted:#385970; --blue:#075f9b; --navy:#1e4b6e; --sky:#f0f6fe; --line:#bbd4e8; }
-    * { box-sizing:border-box; }
-    [hidden] { display:none !important; }
-    body { margin:0; background:#fff; color:var(--ink); font:1rem/1.45 system-ui,sans-serif; }
-    main { max-width:744px; margin:auto; padding:12px; overflow-wrap:anywhere; }
-    main:has(#window[open]) { min-height:var(--dialog-height, 0px); }
-    h1,h2,p { margin:0; }
-    h1 { font-size:clamp(1.29rem,4vw,1.7rem); line-height:1.2; }
-    h2 { font-size:clamp(1.12rem,3.5vw,1.35rem); line-height:1.25; }
-    header { margin-bottom:12px; }
-    main:has(#home:not([hidden])) > header { max-width:620px; margin-inline:auto; }
-    .context { color:var(--muted); }
-    button { font:inherit; color:inherit; cursor:pointer; }
-    :focus-visible { outline:3px solid var(--blue); outline-offset:3px; }
-    h2:focus { outline:none; }
-    .primary,.secondary { min-height:44px; padding:7px 12px; border-radius:9px; font-weight:650; line-height:1.25; }
-    .primary { color:white; background:var(--blue); border:1px solid var(--blue); }
-    .primary:hover { background:#064875; }
-    .secondary { color:var(--blue); background:#fff; border:1px solid var(--line); }
-    .secondary:hover { background:var(--sky); }
-    .x { border:1px solid var(--line); border-radius:8px; color:var(--navy); background:var(--sky); font-size:1.4rem; width:44px; height:44px; padding:0; flex:none; }
-
-    .inspection { display:grid; gap:8px; max-width:620px; margin:auto; }
-    #found-count { font-weight:700; }
-    .inspection-map {
-        --lens-radius:clamp(48px, 12vw, 76px);
-        --lens-zoom:1.4;
-        position:relative; overflow:hidden; overflow:clip; isolation:isolate; border-radius:14px;
-        background:#29475d; cursor:crosshair; touch-action:pinch-zoom;
-        user-select:none; -webkit-touch-callout:none;
-    }
-    .inspection-map img { display:block; width:100%; height:auto; pointer-events:none; }
-    .found-layer { position:absolute; inset:0; clip-path:url(#found-regions); }
-    .lens-view {
-        position:absolute; inset:0; overflow:hidden; visibility:hidden; pointer-events:none;
-        clip-path:circle(var(--lens-radius) at var(--lens-x, 50%) var(--lens-y, 50%));
-    }
-    .defect-layer {
-        transform:scale(var(--lens-zoom));
-        transform-origin:var(--lens-x, 50%) var(--lens-y, 50%);
-    }
-    .lens-ring {
-        position:absolute; left:var(--lens-x); top:var(--lens-y); pointer-events:none;
-        width:calc(2 * var(--lens-radius)); aspect-ratio:1; transform:translate(-50%, -50%);
-        border:2px solid #fff; border-radius:50%; box-shadow:0 0 0 1px #0e2c45, 0 3px 12px #152d4266;
-        visibility:hidden;
-    }
-    .inspection-map[data-lens] .lens-view,.inspection-map[data-lens] .lens-ring { visibility:visible; }
-    .defect-point {
-        position:absolute; left:var(--point-x); top:var(--point-y); transform:translate(-50%,-50%);
-        width:clamp(44px, 10%, 62px); aspect-ratio:1; padding:0; border:0; border-radius:50%;
-        background:transparent; cursor:crosshair;
-    }
-    .defect-point:focus-visible { outline:3px solid white; outline-offset:-3px; box-shadow:0 0 0 2px var(--blue); }
-    .defect-point[data-found] { cursor:pointer; }
-    .defect-point[data-found]::after {
-        content:"✓"; position:absolute; top:0; right:0; display:grid; place-items:center;
-        width:22px; height:22px; border:1px solid white; border-radius:50%; background:#17643e;
-        color:#fff; font-size:.84rem; font-weight:750; line-height:1; pointer-events:none;
-    }
-    .defect-tooltip {
-        position:absolute; z-index:1; max-width:min(240px,calc(100% - 12px));
-        padding:6px 9px; border:1px solid var(--line); border-radius:7px;
-        background:white; color:var(--ink); font-size:.875rem; box-shadow:0 3px 10px #152d4244;
-        cursor:default;
-    }
-    .inspection-note { color:#842323; }
-    .inspection-note:empty { position:absolute; }
-
-    .panel { display:grid; gap:12px; border:1px solid var(--line); border-radius:16px; background:white; padding:clamp(11px,2.8vw,20px); box-shadow:0 4px 14px #152d420d; }
-    #inspection-complete { background:#f1f9f4; border-color:#b7d9c4; }
-    .top,.actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-    .top { justify-content:space-between; }
-    .top small { color:var(--muted); font-weight:700; }
-    .options,.targets { display:grid; gap:7px; }
-    .targets,.tool-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
-    .option,.target { width:100%; padding:9px 11px; min-height:44px; border:1px solid var(--line); border-radius:9px; background:var(--sky); text-align:left; }
-    .option:hover:not(:disabled),.target:hover:not(:disabled) { background:#e4f1ff; }
-    .option:disabled,.target:disabled { cursor:default; }
-    .option[data-wrong],.target[data-wrong],.tool[data-wrong] { border-color:#c74949; background:#fff0f0; color:#842323; }
-    .option[data-wrong]::after,.target[data-wrong]::after { content:"Неверно"; display:block; margin-top:4px; font-weight:700; }
-    .option[data-done],.target[data-done] { border-color:#7dbc97; background:#e6f6ed; color:#145c3c; }
-    .tool-list { gap:8px; }
-    .tool {
-        display:grid; align-content:start; justify-items:center; gap:5px; width:100%; padding:6px;
-        border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--navy); font-weight:650;
-        cursor:grab; touch-action:none; font-size:clamp(.75rem,2.8vw,.95rem);
-    }
-    .tool img { display:block; width:100%; max-height:116px; aspect-ratio:1; object-fit:contain; pointer-events:none; user-select:none; }
-    .tool[aria-pressed=true],.target[data-over] { outline:2px solid #3581b8; outline-offset:-2px; background:#dceefd; }
-    .tool[data-dragging] { opacity:.27; }
-    .tool-slot { display:grid; }
-    .tool[data-matched] { visibility:hidden; }
-    .tool-ghost { position:fixed; z-index:5; margin:0; pointer-events:none; opacity:.93; box-shadow:0 4px 12px #152d4244; }
-    .target { border-style:dashed; min-height:70px; text-align:center; font-size:.91rem; line-height:1.3; }
-    .target[data-done] { border-style:solid; }
-    .match-name { display:block; margin-top:4px; font-weight:700; font-size:.87rem; }
-    .graph { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; background:var(--sky); border:1px solid var(--line); border-radius:10px; padding:10px; }
-    .bar-group { display:grid; justify-items:center; gap:5px; text-align:center; font-size:.87rem; color:var(--navy); }
-    .bar-area { height:92px; width:100%; display:flex; align-items:end; justify-content:center; border-bottom:1px solid var(--line); }
-    .bar { display:grid; align-content:start; height:var(--height); min-width:min(62px,100%); width:52%; padding:5px 2px; border-radius:6px 6px 0 0; background:var(--blue); color:white; font-weight:650; }
-    dialog { width:min(485px,calc(100% - 24px)); max-height:calc(100% - 24px); padding:14px; border:1px solid var(--line); border-radius:15px; background:#fff; color:var(--ink); box-shadow:0 10px 35px #10263b55; }
-    dialog::backdrop { background:#12283b66; }
-    dialog[data-kind=error] { border-color:#c74949; background:#fff0f0; color:#842323; }
-    dialog[data-kind=error] .x { border-color:#e39b9b; background:#fff; color:#842323; }
-    dialog[data-kind=error] .primary { border-color:#9c2537; background:#9c2537; }
-    dialog[data-kind=error] .primary:hover { background:#7c1c2b; }
-    .window-body { display:grid; gap:11px; }
-    .window-body > .top { flex-wrap:nowrap; }
-    .note { border-radius:8px; padding:9px 10px; }
-    .note[data-kind=error] { background:#fff0f0; color:#842323; border:1px solid #e39b9b; }
-    .note[data-kind=success] { background:#e5f7ec; color:#155839; }
-    @media (max-width:480px) {
-        main { padding:8px; }
-        .tool { padding:5px 2px; font-size:.75rem; }
-        .tool img { max-height:86px; }
-        .tool-list,.targets { gap:5px; }
-        .targets { grid-template-columns:1fr; }
-        .target { min-height:44px; text-align:left; }
-        dialog { font-size:.95rem; }
-    }
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Технический осмотр зон застоя</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #152d42;
+            --muted: #385970;
+            --navy: #1e4b6e;
+            --blue: #075f9b;
+            --sky: #f0f6fe;
+            --line: #bbd4e8;
+        }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body {
+            margin: 0;
+            background: white;
+            color: var(--ink);
+            font: 1rem/1.45 system-ui, sans-serif;
+        }
+        main {
+            max-width: 880px;
+            margin: auto;
+            padding: 14px;
+            overflow-wrap: anywhere;
+        }
+        header { margin-bottom: 16px; }
+        h1 { margin: 0 0 6px; font-size: clamp(1.3rem, 4vw, 1.65rem); line-height: 1.2; }
+        header p { margin: 0; max-width: 66ch; color: var(--muted); }
+        .progress-bar,.review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .progress-bar { justify-content: space-between; margin-bottom: 9px; }
+        .progress-bar p { margin: 0; font-size: .9rem; font-weight: 650; }
+        .review-actions button {
+            min-height: 40px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
+            background: white; color: var(--blue); font: inherit; font-size: .88rem; font-weight: 650; cursor: pointer;
+        }
+        .review-actions button:hover { background: var(--sky); }
+        button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+        .zones {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .zone {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            padding: 0;
+            background: white;
+            color: inherit;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            box-shadow: 0 3px 10px #152d420d;
+            text-align: left;
+            font: inherit;
+            cursor: pointer;
+        }
+        .zone:hover { border-color: #719ebf; box-shadow: 0 4px 12px #152d4219; }
+        .zone:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+        .name {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 9px 10px;
+            min-height: 54px;
+            border-radius: 13px 13px 0 0;
+            background: var(--sky);
+            color: var(--navy);
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .zone[aria-pressed=true] .name { background: var(--navy); color: white; }
+        .zone[data-seen] .name::after { content:"✓"; margin-inline-start:auto; padding-inline-start:5px; color:#17643e; }
+        .zone[data-seen][aria-pressed=true] .name::after { color:#b9f4d0; }
+        .media {
+            position: relative;
+            display: grid;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #e7f0f7;
+            border-block: 1px solid var(--line);
+        }
+        .media img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity .23s ease;
+        }
+        .media .after { opacity: 0; }
+        .zone[aria-pressed=true] img.before { opacity: 0; }
+        .zone[aria-pressed=true] img.after { opacity: 1; }
+        .body {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            flex: 1;
+            gap: 7px;
+            width: 100%;
+            padding: 10px 11px;
+        }
+        .status {
+            display: inline-block;
+            padding: 3px 7px;
+            border-radius: 5px;
+            background: var(--sky);
+            color: var(--navy);
+            font-size: .77rem;
+            font-weight: 700;
+        }
+        .zone[aria-pressed=true] .status { background: #ffedd6; color: #77380b; }
+        .description, .status, .action { display: grid; }
+        .description, .action { font-size: .9rem; }
+        .description > span, .status > span, .action > span { grid-area: 1 / 1; }
+        .body .after, .zone[aria-pressed=true] .body .before { visibility: hidden; }
+        .zone[aria-pressed=true] .body .after { visibility: visible; }
+        .action {
+            margin-top: auto;
+            padding-top: 3px;
+            color: var(--blue);
+            font-weight: 650;
+        }
+        .zone:hover .action { text-decoration: underline; text-underline-offset: 3px; }
+        @media (max-width: 570px) {
+            .zones { grid-template-columns: minmax(0, 1fr); }
+            main { max-width: 465px; padding: 9px; }
+            .zone { display: grid; grid-template-columns:minmax(0, 2fr) minmax(0, 3fr); align-items:center; }
+            .name { grid-column:1 / -1; min-height: 0; padding-block: 7px; }
+            .media { aspect-ratio: 4 / 3; border-block: 0; }
+            .body { padding: 6px 7px; gap: 4px; }
+            .body .status { display:none; }
+            .description,.action { font-size:.84rem; line-height:1.28; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .media img { transition: none; }
+        }
+    </style>
 </head>
 <body>
-<main id="trainer" data-iframe-height>
+<main data-iframe-height>
     <header>
-        <h1>Диагностика оборудования под давлением</h1>
+        <h1>Технический осмотр зон застоя</h1>
+        <p>Откройте три зоны и сравните снимки.</p>
     </header>
-    <section id="home" class="inspection" aria-label="Осмотр оборудования">
-        <p id="found-count" role="status"></p>
-        <div class="inspection-map" id="inspection-map" role="group" aria-label="Найдите шесть дефектов на фотографии с помощью лупы" tabindex="-1">
-            <svg width="0" height="0" aria-hidden="true" style="position:absolute">
-                <defs><clipPath id="found-regions" clipPathUnits="objectBoundingBox"></clipPath></defs>
-            </svg>
-            <img src="assets/pressure-vessel.jpg" width="1733" height="1300" alt="Участок трубопровода с фланцами, арматурой и манометрами" draggable="false">
-            <img class="found-layer" src="assets/pressure-vessel-inspection.png" width="1733" height="1300" alt="" aria-hidden="true" draggable="false">
-            <div class="lens-view" aria-hidden="true">
-                <img class="defect-layer" src="assets/pressure-vessel-inspection.png" width="1733" height="1300" alt="" draggable="false">
-            </div>
-            <span class="lens-ring" aria-hidden="true"></span>
-            <div class="defect-tooltip" id="defect-tooltip" role="tooltip" hidden></div>
+    <div class="progress-bar">
+        <p id="progress" role="status"></p>
+        <div class="review-actions" hidden>
+            <button type="button" id="continue">Продолжить осмотр</button>
+            <button type="button" id="restart">Начать заново</button>
         </div>
-        <p id="inspection-status" class="inspection-note" role="status"></p>
-        <article class="panel" id="inspection-complete" aria-labelledby="inspection-title" hidden>
-            <h2 id="inspection-title" tabindex="-1">Да вы зоркий глаз — ни один дефект не спрятался!</h2>
-            <p id="inspection-next">Подберите приборы, чтобы проверить толщину стенки рядом с очагом коррозии, осмотреть отвод изнутри и измерить твердость металла у поврежденной обшивки.</p>
-            <div class="actions">
-                <button type="button" class="primary" id="open-tools">Подобрать приборы контроля</button>
-                <button type="button" class="secondary" id="home-restart" hidden>Начать заново</button>
-            </div>
-        </article>
-    </section>
-    <section id="work" aria-label="Задания" hidden></section>
-    <dialog id="window" aria-labelledby="window-title"></dialog>
+    </div>
+    <div class="zones">
+        <button type="button" class="zone" data-id="dust" aria-pressed="false"
+                aria-labelledby="dust-name" aria-describedby="dust-before">
+            <span class="name" id="dust-name">Скопления пыли</span>
+            <span class="media" aria-hidden="true">
+                <img class="before" src="assets/dust.jpg" alt="">
+                <img class="after" src="assets/dust-open.jpg" alt="">
+            </span>
+            <span class="body">
+                <span class="status">
+                    <span class="before">До очистки</span>
+                    <span class="after">После очистки</span>
+                </span>
+                <span class="description">
+                    <span class="before" id="dust-before">Сухая корка пыли на поверхности оборудования.</span>
+                    <span class="after" id="dust-after">После очистки видны очаги коррозии и темные углубления.</span>
+                </span>
+                <span class="action" aria-hidden="true">
+                    <span class="before">После очистки</span>
+                    <span class="after">Исходный вид</span>
+                </span>
+            </span>
+        </button>
+        <button type="button" class="zone" data-id="sludge" aria-pressed="false"
+                aria-labelledby="sludge-name" aria-describedby="sludge-before">
+            <span class="name" id="sludge-name">Шлам и отложения</span>
+            <span class="media" aria-hidden="true">
+                <img class="before" src="assets/sludge.png" alt="">
+                <img class="after" src="assets/sludge-open.png" alt="">
+            </span>
+            <span class="body">
+                <span class="status">
+                    <span class="before">До очистки</span>
+                    <span class="after">После очистки</span>
+                </span>
+                <span class="description">
+                    <span class="before" id="sludge-before">Слои производственного шлама и отложений.</span>
+                    <span class="after" id="sludge-after">После удаления шлама видна неровная корродированная стенка трубы.</span>
+                </span>
+                <span class="action" aria-hidden="true">
+                    <span class="before">После очистки</span>
+                    <span class="after">Исходный вид</span>
+                </span>
+            </span>
+        </button>
+        <button type="button" class="zone" data-id="moisture" aria-pressed="false"
+                aria-labelledby="moisture-name" aria-describedby="moisture-before">
+            <span class="name" id="moisture-name">Конденсат и следы протечек</span>
+            <span class="media" aria-hidden="true">
+                <img class="before" src="assets/moisture.jpg" alt="">
+                <img class="after" src="assets/moisture-open.jpeg" alt="">
+            </span>
+            <span class="body">
+                <span class="status">
+                    <span class="before">Следы влаги</span>
+                    <span class="after">При ближайшем осмотре</span>
+                </span>
+                <span class="description">
+                    <span class="before" id="moisture-before">Следы влаги и технологических жидкостей.</span>
+                    <span class="after" id="moisture-after">На фото видны коррозия и сквозные отверстия. Длительное увлажнение может ускорить наружную коррозию.</span>
+                </span>
+                <span class="action" aria-hidden="true">
+                    <span class="before">Рассмотреть участок</span>
+                    <span class="after">Исходный вид</span>
+                </span>
+            </span>
+        </button>
+    </div>
 </main>
 <script>
-(() => {
-    'use strict';
+    (() => {
+        const main = document.querySelector('main');
+        const cards = [...main.querySelectorAll('.zone')];
+        const progress = document.querySelector('#progress');
+        const actions = document.querySelector('.review-actions');
+        const storageKey = 'ohrana-stagnation-inspection-v1';
+        const known = cards.map(card => card.dataset.id);
+        const seen = new Set();
+        const revealed = new Set();
+        let resizeRequest;
 
-    // Bounds are the edited areas in the 1733 × 1300 source image.
-    const defects = [
-        { id:'gauge', x:42.8, y:58.2, bounds:[640, 673, 799, 835], label:'Разбито стекло левого манометра.' },
-        { id:'sign', x:13.3, y:56, bounds:[138, 586, 276, 779], label:'Поврежден знак высокой температуры.' },
-        { id:'cladding', x:13.7, y:32.7, bounds:[205, 296, 275, 517], label:'В обшивке разрыв, через который видна теплоизоляция.' },
-        { id:'corrosion', x:60.8, y:83.7, bounds:[925, 1030, 1129, 1117], label:'На нижнем фланце средней сборки видна коррозия.' },
-        { id:'sludge', x:27.1, y:83.3, bounds:[331, 1017, 598, 1131], label:'На нижнем левом фланце скопился влажный шлам.' },
-        { id:'leak', x:89, y:29.5, bounds:[1453, 294, 1618, 512], label:'Под штуцером справа видны следы подтекания.' },
-    ];
-    const tools = [
-        { id:'meter', label:'Толщиномер', src:'thickness-meter.jpeg',
-            task:'Измерить толщину стенки отвода рядом с очагом коррозии.',
-            hint:'Нужно получить остаточную толщину стенки в миллиметрах.' },
-        { id:'scope', label:'Эндоскоп', src:'endoscope.jpeg',
-            task:'Осмотреть отвод изнутри рядом с местом подтекания.',
-            hint:'Нужно получить изображение внутренней поверхности.' },
-        { id:'hardness', label:'Твердомер', src:'hardness-tester.jpeg',
-            task:'Измерить твердость металла под поврежденной обшивкой.',
-            hint:'Нужно определить твердость металла на открытой поверхности.' },
-    ];
-    const decision = {
-        title:'Как поступить с отводом?',
-        context:'Специалист трижды измерил толщину стенки корродированного отвода в одной точке. Паспортная толщина отвода — 10,0 мм. По карте контроля именно этот отвод выводят в ремонт, если утонение превышает 20% паспортной толщины.',
-        readings:[10, 9, 7.5],
-        answer:'repair',
-        options:[
-            { id:'continue', text:'Оставить линию в работе до следующего планового осмотра: остаток 7,5 мм еще держит рабочее давление.',
-                feedback:'Сопоставьте 7,5 мм с паспортными 10,0 мм и пределом утонения для этого отвода. Возможность оставить линию в работе нужно обосновать результатами этой проверки.' },
-            { id:'repair', text:'Вывести участок в ремонт: утонение составило 25%, что превышает допустимый предел в 20% от паспортной толщины.' },
-            { id:'blanket', text:'Остановить линию только потому, что любое значение ниже 8 мм запрещено для всех трубопроводов завода.',
-                feedback:'Для каждого участка действуют свои критерии. При паспортной толщине 6 мм остаток 5,5 мм может быть допустим, если он соответствует расчетной минимальной толщине и критериям контроля этой трубы.' },
-        ],
-        feedback:'Исходная толщина стенки составляла 10,0 мм, а третий замер показал 7,5 мм. Стенка потеряла 2,5 мм, или 25%. Это выше допустимого для этого отвода порога в 20%. Дальнейшая работа под давлением повышает риск разрыва. Участок нужно вывести из работы и заменить отвод.',
-    };
-
-    const trainer = document.querySelector('#trainer');
-    const home = document.querySelector('#home');
-    const map = document.querySelector('#inspection-map');
-    const foundRegions = document.querySelector('#found-regions');
-    const tooltip = document.querySelector('#defect-tooltip');
-    const photo = map.querySelector('img');
-    const photoWidth = Number(photo.getAttribute('width'));
-    const photoHeight = Number(photo.getAttribute('height'));
-    const foundCount = document.querySelector('#found-count');
-    const inspectionStatus = document.querySelector('#inspection-status');
-    const completion = document.querySelector('#inspection-complete');
-    const completionTitle = document.querySelector('#inspection-title');
-    const nextTask = document.querySelector('#inspection-next');
-    const openTools = document.querySelector('#open-tools');
-    const homeRestart = document.querySelector('#home-restart');
-    const searchSuccess = completionTitle.textContent;
-    const work = document.querySelector('#work');
-    const dialog = document.querySelector('#window');
-    const storageKey = 'ohrana-diagnostics-v3';
-    let state = load();
-    let touchId;
-    let tooltipPoint;
-    let returnFocus;
-    let onDialogClose;
-    let selected;
-    let gesture;
-    let skipClick;
-    let resizeRequest;
-
-    function node(tag, attrs = {}, ...children) {
-        const el = document.createElement(tag);
-        for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
-        el.append(...children);
-        return el;
-    }
-
-    function button(text, className, action, attrs = {}) {
-        const el = node('button', { type:'button', class:className, ...attrs }, text);
-        el.addEventListener('click', action);
-        return el;
-    }
-
-    function freshState() {
-        const order = tools.map(tool => tool.id);
-        for (let i = order.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [order[i], order[j]] = [order[j], order[i]];
-        }
-        return { found:[], matched:[], order, resolved:false };
-    }
-
-    function load() {
-        const fresh = freshState();
         try {
             const saved = JSON.parse(localStorage.getItem(storageKey));
-            if (!Array.isArray(saved?.found) || !Array.isArray(saved.matched)) return fresh;
-            fresh.found = defects.filter(defect => saved.found.includes(defect.id)).map(defect => defect.id);
-            if (fresh.found.length < defects.length) return fresh;
-            fresh.matched = tools.filter(tool => saved.matched.includes(tool.id)).map(tool => tool.id);
-            fresh.resolved = fresh.matched.length === tools.length && saved.resolved === true;
-            if (Array.isArray(saved.order) && saved.order.length === tools.length && fresh.order.every(id => saved.order.includes(id))) {
-                fresh.order = saved.order;
-            }
-        } catch { /* Progress is available for the current page if storage is blocked. */ }
-        return fresh;
-    }
-
-    function save() {
-        try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { /* Keep progress in the current page. */ }
-    }
-
-    function measureFrameHeight() {
-        const body = document.body;
-        const bottomMargin = parseFloat(getComputedStyle(body).marginBottom) || 0;
-        // The parent can add body spacing or round the frame down at fractional zoom.
-        const roundingAllowance = 3;
-        return Math.ceil(body.getBoundingClientRect().bottom + window.scrollY + bottomMargin) + roundingAllowance;
-    }
-
-    function resize() {
-        if (resizeRequest !== undefined) return;
-        resizeRequest = requestAnimationFrame(() => {
-            resizeRequest = undefined;
-            window.parentIFrame?.size?.();
-        });
-    }
-
-    const points = defects.map((defect, index) => {
-        const point = button('', 'defect-point', event => {
-            if (event.pointerType !== 'touch') recordDefect(defect, point);
-        }, {
-            'data-defect':defect.id,
-            style:`--point-x:${defect.x}%;--point-y:${defect.y}%`,
-        });
-        point.addEventListener('pointerenter', event => {
-            if (event.pointerType !== 'touch' && point.hasAttribute('data-found')) showTooltip(point, defect);
-        });
-        point.addEventListener('pointerleave', event => {
-            if (event.pointerType === 'touch') return;
-            if (tooltipPoint === point && event.relatedTarget !== tooltip && !point.matches(':focus-visible')) hideTooltip();
-        });
-        point.addEventListener('focus', () => {
-            if (!point.matches(':focus-visible')) return;
-            if (point.hasAttribute('data-found')) showTooltip(point, defect);
-            else placeLens(defect.x, defect.y);
-        });
-        point.addEventListener('blur', () => {
-            hideLens();
-            if (tooltipPoint === point && !point.matches(':hover') && !tooltip.matches(':hover')) hideTooltip();
-        });
-        map.append(point);
-        const [left, top, right, bottom] = defect.bounds;
-        const region = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-        region.setAttribute('x', left / photoWidth);
-        region.setAttribute('y', top / photoHeight);
-        region.setAttribute('width', (right - left) / photoWidth);
-        region.setAttribute('height', (bottom - top) / photoHeight);
-        return { point, defect, index, region };
-    });
-
-    function renderInspection() {
-        const visibleRegions = [];
-        for (const { point, defect, index, region } of points) {
-            const found = state.found.includes(defect.id);
-            point.toggleAttribute('data-found', found);
-            point.setAttribute('aria-label', found ? `Отмеченный дефект ${index + 1}` : `Зона осмотра ${index + 1}`);
-            if (found) visibleRegions.push(region);
-        }
-        foundRegions.replaceChildren(...visibleRegions);
-        foundCount.textContent = `Найдено дефектов: ${state.found.length} из ${defects.length}`;
-        completion.hidden = state.found.length !== defects.length;
-        completionTitle.textContent = state.resolved ? 'Осмотр завершен' : searchSuccess;
-        nextTask.hidden = state.resolved;
-        openTools.textContent = state.resolved ? 'Продолжить осмотр' : 'Подобрать приборы контроля';
-        homeRestart.hidden = !state.resolved;
-        resize();
-    }
-
-    function recordDefect(defect, point) {
-        if (state.found.includes(defect.id)) {
-            showTooltip(point, defect);
-            return;
-        }
-        hideTooltip();
-        state.found.push(defect.id);
-        save();
-        inspectionStatus.textContent = '';
-        renderInspection();
-        if (state.found.length === defects.length) {
-            hideLens();
-            focusSection(completion.querySelector('h2'));
-        }
-    }
-
-    function focusSection(element) {
-        element.focus({ preventScroll:true });
-        if (window === window.parent) element.scrollIntoView({ block:'nearest' });
-    }
-
-    function showTooltip(point, defect) {
-        if (tooltipPoint !== point) hideTooltip();
-        hideLens();
-        tooltipPoint = point;
-        tooltip.textContent = defect.label;
-        tooltip.hidden = false;
-        point.setAttribute('aria-describedby', tooltip.id);
-        positionTooltip();
-    }
-
-    function positionTooltip() {
-        if (!tooltipPoint) return;
-        const area = map.getBoundingClientRect();
-        const anchor = tooltipPoint.getBoundingClientRect();
-        const width = tooltip.offsetWidth;
-        const height = tooltip.offsetHeight;
-        const above = anchor.top - area.top - height;
-        const top = above >= 6 ? above : anchor.bottom - area.top;
-        const left = Math.max(6, Math.min(area.width - width - 6, anchor.right - area.left - 11 - width / 2));
-        tooltip.style.top = Math.min(top, area.height - height - 6) + 'px';
-        tooltip.style.left = left + 'px';
-    }
-
-    function hideTooltip() {
-        tooltipPoint?.removeAttribute('aria-describedby');
-        tooltipPoint = undefined;
-        tooltip.hidden = true;
-    }
-
-    function placeLens(x, y) {
-        map.style.setProperty('--lens-x', x + '%');
-        map.style.setProperty('--lens-y', y + '%');
-        map.setAttribute('data-lens', '');
-    }
-
-    function moveLens(event) {
-        if (!tooltip.hidden || state.found.length === defects.length) return;
-        const area = map.getBoundingClientRect();
-        placeLens((event.clientX - area.left) / area.width * 100, (event.clientY - area.top) / area.height * 100);
-    }
-
-    function hideLens() {
-        map.removeAttribute('data-lens');
-    }
-
-    function showMiss() {
-        hideTooltip();
-        if (state.found.length === defects.length) return;
-        inspectionStatus.textContent = 'Неверно. Нажмите прямо на видимое повреждение.';
-    }
-
-    tooltip.addEventListener('pointerleave', event => {
-        if (event.pointerType === 'touch') return;
-        if (event.relatedTarget !== tooltipPoint && !tooltipPoint?.matches(':focus-visible')) hideTooltip();
-    });
-    map.addEventListener('pointerenter', event => {
-        if (event.pointerType !== 'touch') moveLens(event);
-    });
-    map.addEventListener('pointermove', event => {
-        if (event.pointerType !== 'touch' || event.pointerId === touchId) moveLens(event);
-    });
-    map.addEventListener('pointerleave', event => {
-        if (event.pointerType === 'touch') return;
-        if (touchId === undefined) hideLens();
-        if (!tooltipPoint?.matches(':focus-visible')) hideTooltip();
-    });
-    map.addEventListener('pointerdown', event => {
-        if (event.pointerType !== 'touch' || !event.isPrimary) return;
-        hideTooltip();
-        touchId = event.pointerId;
-        map.setPointerCapture(touchId);
-        moveLens(event);
-    });
-    map.addEventListener('pointerup', event => {
-        if (event.pointerType !== 'touch' || event.pointerId !== touchId) return;
-        const target = document.elementFromPoint(event.clientX, event.clientY);
-        const entry = points.find(({point}) => point === target?.closest('.defect-point'));
-        touchId = undefined;
-        hideLens();
-        if (entry) recordDefect(entry.defect, entry.point);
-        else if (map.contains(target)) showMiss();
-    });
-    map.addEventListener('lostpointercapture', event => {
-        if (event.pointerId !== touchId) return;
-        touchId = undefined;
-        hideLens();
-    });
-    map.addEventListener('click', event => {
-        if (event.pointerType !== 'touch' && !event.target.closest('.defect-point, .defect-tooltip')) showMiss();
-    });
-    document.addEventListener('pointerdown', event => {
-        if (!map.contains(event.target)) hideTooltip();
-    });
-    document.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
-        hideLens();
-        hideTooltip();
-    });
-    map.addEventListener('contextmenu', event => event.preventDefault());
-
-    function openDialog(title, content, action, opener = document.activeElement, next) {
-        returnFocus = opener;
-        onDialogClose = undefined;
-        dialog.dataset.kind = content.dataset.kind || '';
-        const heading = node('h2', { id:'window-title', tabindex:'-1' }, title);
-        dialog.replaceChildren(node('div', { class:'window-body' },
-            node('div', { class:'top' }, heading, button('×','x', () => dialog.close(), { 'aria-label':'Закрыть окно' })),
-            content, node('div', { class:'actions' }, button(action, 'primary', () => {
-                onDialogClose = next;
-                dialog.close();
-            }))));
-        dialog.showModal();
-        sizeWindow();
-        heading.focus({ preventScroll:true });
-    }
-
-    function sizeWindow() {
-        if (!dialog.open) return;
-        const content = dialog.querySelector('.window-body').scrollHeight;
-        trainer.style.setProperty('--dialog-height', Math.ceil(content + 56) + 'px');
-        resize();
-    }
-
-    dialog.addEventListener('close', () => {
-        trainer.style.removeProperty('--dialog-height');
-        if (onDialogClose) onDialogClose();
-        else if (returnFocus?.isConnected) returnFocus.focus({ preventScroll:true });
-        onDialogClose = undefined;
-        resize();
-    });
-
-    function note(text, kind) {
-        return node('p', { class:'note', 'data-kind':kind }, text);
-    }
-
-    function panel(step, title, ...contents) {
-        clearGesture();
-        selected = undefined;
-        hideLens();
-        hideTooltip();
-        home.hidden = true;
-        work.hidden = false;
-        const heading = node('h2', { id:'task-title', tabindex:'-1' }, title);
-        work.replaceChildren(node('article', { class:'panel', 'aria-labelledby':'task-title' },
-            node('div', { class:'top' }, node('small', {}, `Задание ${step} из 3`)),
-            heading, ...contents));
-        focusSection(heading);
-        resize();
-    }
-
-    function showHome() {
-        clearGesture();
-        work.hidden = true;
-        home.hidden = false;
-        renderInspection();
-        focusSection(state.resolved ? openTools : map);
-    }
-
-    const toolsContinue = button('К результатам замеров', 'primary', () => showReadings());
-    openTools.addEventListener('click', () => {
-        if (state.resolved) showReadings();
-        else showTools();
-    });
-    homeRestart.addEventListener('click', restart);
-
-    function showTools() {
-        const toolButtons = tools.map(tool => {
-            const card = button('', 'tool', () => selectTool(tool.id, card), {
-                'data-tool':tool.id, 'aria-pressed':'false',
-            });
-            card.replaceChildren(node('img', { src:'assets/' + tool.src, alt:'', draggable:'false' }), node('span',{},tool.label));
-            card.addEventListener('pointerdown', event => beginDrag(event, card));
-            return node('div', { class:'tool-slot' }, card);
-        });
-        const targets = state.order.map(id => {
-            const tool = tools.find(item => item.id === id);
-            return button(tool.task, 'target', () => matchTool(selected, id), { 'data-target':id });
-        });
-        panel(2, 'Подберите прибор к задаче',
-            node('p',{ class:'context' },'Специалист подготовил поврежденные участки к контролю. Перетащите фото прибора на подходящую задачу или выберите прибор, а затем задачу.'),
-            node('div',{ class:'tool-list', role:'group', 'aria-label':'Приборы' },...toolButtons),
-            node('div',{ class:'targets', role:'group', 'aria-label':'Задачи' },...targets),
-            node('p',{ id:'match-status', role:'status', class:'context' }),
-            node('div',{ class:'actions' },toolsContinue));
-        updateMatches();
-    }
-
-    function selectTool(id, card) {
-        if (skipClick === card || state.matched.includes(id)) return;
-        clearMatchError();
-        selected = selected === id ? undefined : id;
-        for (const tool of work.querySelectorAll('[data-tool]')) {
-            tool.setAttribute('aria-pressed', String(tool.dataset.tool === selected));
-        }
-        if (selected) work.querySelector('#match-status').textContent = 'Выберите задачу для этого прибора.';
-        else reportMatches();
-    }
-
-    function reportMatches() {
-        work.querySelector('#match-status').textContent = `Сопоставлено приборов: ${state.matched.length} из ${tools.length}.`;
-    }
-
-    function updateMatches() {
-        for (const tool of tools) {
-            const card = work.querySelector(`[data-tool="${tool.id}"]`);
-            const target = work.querySelector(`[data-target="${tool.id}"]`);
-            const matched = state.matched.includes(tool.id);
-            card.toggleAttribute('data-matched', matched);
-            card.disabled = matched;
-            card.setAttribute('aria-pressed','false');
-            target.toggleAttribute('data-done', matched);
-            target.disabled = matched;
-            if (matched && !target.querySelector('.match-name')) {
-                target.append(node('span',{ class:'match-name' },tool.label));
-            }
-        }
-        toolsContinue.hidden = state.matched.length !== tools.length;
-        reportMatches();
-        resize();
-    }
-
-    function clearMatchError() {
-        for (const item of work.querySelectorAll('[data-wrong]')) item.removeAttribute('data-wrong');
-    }
-
-    function matchTool(toolId, targetId) {
-        if (!toolId) {
-            work.querySelector('#match-status').textContent = 'Сначала выберите прибор.';
-            return;
-        }
-        if (state.matched.includes(toolId) || state.matched.includes(targetId)) return;
-        selected = undefined;
-        clearMatchError();
-        if (toolId !== targetId) {
-            updateMatches();
-            const card = work.querySelector(`[data-tool="${toolId}"]`);
-            card.dataset.wrong = 'true';
-            work.querySelector(`[data-target="${targetId}"]`).dataset.wrong = 'true';
-            const feedback = tools.find(tool => tool.id === targetId).hint;
-            openDialog('Неверно', note(feedback,'error'), 'К заданию', card);
-            return;
-        }
-        state.matched.push(toolId);
-        save();
-        updateMatches();
-        if (state.matched.length === tools.length) {
-            openDialog('Приборы подобраны', note('Толщиномер покажет остаточную толщину стенки, эндоскоп поможет осмотреть поверхность изнутри, а твердомер даст значение твердости металла.', 'success'),
-                'К результатам замеров', toolsContinue, showReadings);
-        } else {
-            work.querySelector('[data-tool]:not([disabled])')?.focus({ preventScroll:true });
-        }
-    }
-
-    function beginDrag(event, card) {
-        if (event.button !== 0 || gesture || card.disabled) return;
-        const r = card.getBoundingClientRect();
-        gesture = { id:event.pointerId, card, x:event.clientX, y:event.clientY, dx:event.clientX-r.x, dy:event.clientY-r.y, width:r.width };
-        card.setPointerCapture(event.pointerId);
-    }
-
-    function moveDrag(event) {
-        if (!gesture || gesture.id !== event.pointerId) return;
-        if (!gesture.ghost) {
-            if (Math.hypot(event.clientX-gesture.x, event.clientY-gesture.y) < 6) return;
-            clearMatchError();
-            const ghost = gesture.card.cloneNode(true);
-            ghost.classList.add('tool-ghost');
-            ghost.removeAttribute('data-tool');
-            ghost.setAttribute('aria-hidden','true');
-            ghost.tabIndex = -1;
-            ghost.style.width = gesture.width + 'px';
-            document.body.append(ghost);
-            gesture.card.dataset.dragging = 'true';
-            gesture.ghost = ghost;
-        }
-        gesture.ghost.style.left = (event.clientX-gesture.dx) + 'px';
-        gesture.ghost.style.top = (event.clientY-gesture.dy) + 'px';
-        const target = document.elementFromPoint(event.clientX,event.clientY)?.closest('.target:not([disabled])');
-        if (target !== gesture.target) {
-            gesture.target?.removeAttribute('data-over');
-            gesture.target = target;
-            target?.setAttribute('data-over','true');
-        }
-    }
-
-    function clearGesture() {
-        if (!gesture) return;
-        gesture.target?.removeAttribute('data-over');
-        gesture.card.removeAttribute('data-dragging');
-        gesture.ghost?.remove();
-        gesture = undefined;
-    }
-
-    function endDrag(event) {
-        if (!gesture || event.pointerId !== gesture.id) return;
-        const {card, ghost} = gesture;
-        const target = ghost && document.elementFromPoint(event.clientX,event.clientY)?.closest('.target:not([disabled])');
-        clearGesture();
-        if (!ghost) return;
-        skipClick = card;
-        setTimeout(() => { skipClick = undefined; }, 0);
-        if (target) matchTool(card.dataset.tool, target.dataset.target);
-    }
-
-    function showReadings() {
-        const graph = node('div', { class:'graph', role:'group', 'aria-label':'Толщина стенки в одной точке' },
-            ...decision.readings.map((value,i) => node('div',{ class:'bar-group' },
-                node('div',{ class:'bar-area' }, node('span',{ class:'bar', style:`--height:${value / 12 * 100}%` },value.toFixed(1).replace('.',',') + ' мм')),
-                node('span',{},`Замер ${i+1}`))));
-        const finish = button('Завершить осмотр', 'secondary', showHome);
-        finish.hidden = !state.resolved;
-        const choices = node('div', { class:'options' });
-        for (const option of decision.options) {
-            const choice = button(option.text, 'option', () => {
-                if (state.resolved) return;
-                choices.querySelector('[data-wrong]')?.removeAttribute('data-wrong');
-                if (option.id !== decision.answer) {
-                    choice.dataset.wrong = 'true';
-                    openDialog('Неверно', note(option.feedback,'error'), 'К заданию', choice);
-                    return;
+            for (const id of known) {
+                if (Array.isArray(saved?.seen) && saved.seen.includes(id)) {
+                    seen.add(id);
+                    if (Array.isArray(saved.revealed) && saved.revealed.includes(id)) revealed.add(id);
                 }
-                state.resolved = true;
-                save();
-                choice.dataset.done = 'true';
-                for (const item of choices.children) item.disabled = true;
-                finish.hidden = false;
-                openDialog('Верно', note(decision.feedback,'success'), 'Завершить осмотр', finish, showHome);
-            }, { 'data-choice':option.id });
-            if (state.resolved) {
-                choice.disabled = true;
-                choice.toggleAttribute('data-done', option.id === decision.answer);
             }
-            choices.append(choice);
+        } catch { /* Continue without persistent storage. */ }
+
+        function save() {
+            try { localStorage.setItem(storageKey, JSON.stringify({ seen:[...seen], revealed:[...revealed] })); }
+            catch { /* Keep progress in this page. */ }
         }
-        panel(3, decision.title, node('p',{ class:'context' },decision.context), graph, choices,
-            node('div',{ class:'actions' }, finish));
-    }
 
-    function restart() {
-        state = freshState();
-        save();
-        hideLens();
-        hideTooltip();
-        inspectionStatus.textContent = '';
-        showHome();
-    }
+        function measureFrameHeight() {
+            const body = document.body;
+            const bottomMargin = parseFloat(getComputedStyle(body).marginBottom) || 0;
+            // The parent can add body spacing or round the frame down at fractional zoom.
+            const roundingAllowance = 3;
+            return Math.ceil(body.getBoundingClientRect().bottom + window.scrollY + bottomMargin) + roundingAllowance;
+        }
 
-    window.addEventListener('pointermove', moveDrag);
-    window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', event => {
-        if (event.pointerId === gesture?.id) clearGesture();
-    });
-    window.addEventListener('blur', () => {
-        clearGesture();
-        hideLens();
-        hideTooltip();
-    });
-    window.addEventListener('resize', () => {
-        sizeWindow();
-        positionTooltip();
-    });
-    trainer.addEventListener('load', resize, true);
-    window.iFrameResizer = { heightCalculationMethod:measureFrameHeight, onReady:resize };
-    if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(trainer);
-    renderInspection();
-})();
+        function resize() {
+            if (resizeRequest !== undefined) return;
+            resizeRequest = requestAnimationFrame(() => {
+                resizeRequest = undefined;
+                window.parentIFrame?.size?.();
+            });
+        }
+
+        function render() {
+            for (const card of cards) {
+                const id = card.dataset.id;
+                const open = revealed.has(id);
+                card.toggleAttribute('data-seen', seen.has(id));
+                card.setAttribute('aria-pressed', String(open));
+                card.setAttribute('aria-describedby', id + (open ? '-after' : '-before'));
+            }
+            progress.textContent = `Осмотрено зон: ${seen.size} из ${cards.length}`;
+            actions.hidden = seen.size !== cards.length;
+            resize();
+        }
+
+        window.iFrameResizer = { heightCalculationMethod: measureFrameHeight, onReady: resize };
+        for (const card of cards) {
+            card.addEventListener('click', () => {
+                const id = card.dataset.id;
+                if (revealed.has(id)) revealed.delete(id);
+                else {
+                    revealed.add(id);
+                    seen.add(id);
+                }
+                save();
+                render();
+            });
+        }
+        document.querySelector('#continue').addEventListener('click', () => {
+            revealed.add(known[0]);
+            save();
+            render();
+            cards[0].focus({ preventScroll:true });
+        });
+        document.querySelector('#restart').addEventListener('click', () => {
+            seen.clear();
+            revealed.clear();
+            save();
+            render();
+            cards[0].focus({ preventScroll:true });
+        });
+        if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(main);
+        render();
+    })();
 </script>
 <script src="assets/iframeResizer.contentWindow.min.js"></script>
 </body>
