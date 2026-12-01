@@ -378,6 +378,14 @@
 <script>
     (() => {
         let pendingFrame;
+        function measureFrameHeight() {
+            const body = document.body;
+            const bottomMargin = parseFloat(getComputedStyle(body).marginBottom) || 0;
+            // The parent can add body spacing or round the frame down at fractional zoom.
+            const roundingAllowance = 3;
+            return Math.ceil(body.getBoundingClientRect().bottom + window.scrollY + bottomMargin) + roundingAllowance;
+        }
+
         function requestFrameResize() {
             if (pendingFrame !== undefined) return;
             pendingFrame = requestAnimationFrame(() => {
@@ -386,7 +394,7 @@
             });
         }
 
-        window.iFrameResizer = { heightCalculationMethod: 'taggedElement', onReady: requestFrameResize };
+        window.iFrameResizer = { heightCalculationMethod: measureFrameHeight, onReady: requestFrameResize };
         if (typeof ResizeObserver === 'function') {
             new ResizeObserver(requestFrameResize).observe(document.body);
         }
