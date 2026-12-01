@@ -320,6 +320,14 @@
         }
     }
 
+    function measureFrameHeight() {
+        const body = document.body;
+        const bottomMargin = parseFloat(getComputedStyle(body).marginBottom) || 0;
+        // The parent can add body spacing or round the frame down at fractional zoom.
+        const roundingAllowance = 3;
+        return Math.ceil(body.getBoundingClientRect().bottom + window.scrollY + bottomMargin) + roundingAllowance;
+    }
+
     function resizeFrame() {
         if (pendingResize) return;
         pendingResize = requestAnimationFrame(() => {
@@ -329,7 +337,7 @@
                     poolTarget.getBoundingClientRect().height - pool.getBoundingClientRect().height;
                 game.style.setProperty('--complete-pool-height', Math.ceil(completeHeight) + 'px');
             }
-            window.parentIFrame?.size?.(Math.ceil(document.querySelector('main').getBoundingClientRect().height));
+            window.parentIFrame?.size?.();
         });
     }
 
@@ -679,7 +687,7 @@
     if (state.solved) report(successFeedback, 'success');
     if (state.retry) report('Неверно.', 'error');
     if (!state.solved && !state.retry) report();
-    window.iFrameResizer = { heightCalculationMethod: 'taggedElement', onReady: resizeFrame };
+    window.iFrameResizer = { heightCalculationMethod: measureFrameHeight, onReady: resizeFrame };
     window.addEventListener('resize', positionHint);
     document.querySelector('main').addEventListener('load', resizeFrame, true);
     if (typeof ResizeObserver === 'function') new ResizeObserver(resizeFrame).observe(document.querySelector('main'));
