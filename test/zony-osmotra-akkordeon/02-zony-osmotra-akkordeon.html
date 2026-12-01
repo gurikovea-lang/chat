@@ -1,9 +1,9 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Зоны осмотра объекта</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Интерактивные зоны: аккордеон</title>
     <style>
         :root {
             color-scheme: light;
@@ -12,273 +12,392 @@
             --blue: #075f9b;
             --navy: #1e4b6e;
             --sky: #f0f6fe;
+            --hover: #e2effc;
             --line: #bbd4e8;
         }
-        * { box-sizing: border-box; }
-        [hidden] { display: none !important; }
-        body {
+
+        * {
             margin: 0;
-            background: white;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            padding: 2rem 1.5rem;
+            background: #fff;
             color: var(--ink);
-            font: 1rem/1.45 system-ui, sans-serif;
+            font-family: 'Segoe UI', Roboto, system-ui, 'Helvetica Neue', sans-serif;
         }
-        main {
-            display: grid;
-            gap: 8px;
-            max-width: 744px;
-            margin: auto;
-            padding: 12px;
-            overflow-wrap: anywhere;
+
+        .container {
+            max-width: 880px;
+            margin: 0 auto;
         }
-        .progress-bar,.review-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-        .progress-bar { justify-content:space-between; }
-        .progress-bar p { margin:0; font-size:.9rem; font-weight:650; }
-        .review-actions button {
-            min-height:40px; padding:5px 10px; border:1px solid var(--line); border-radius:8px;
-            background:white; color:var(--blue); font:inherit; font-size:.88rem; font-weight:650; cursor:pointer;
+
+        .accordion {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
         }
-        .review-actions button:hover { background:var(--sky); }
-        button:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+
         .accordion-item {
-            border-radius: 14px;
+            overflow: hidden;
             border: 1px solid var(--line);
-            background: white;
+            border-radius: 14px;
+            background: #fff;
             box-shadow: 0 3px 10px #152d420d;
         }
-        summary { list-style: none; cursor: pointer; }
-        summary::-webkit-details-marker { display: none; }
-        summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-        .accordion-item > summary {
+
+        .accordion-header {
             display: flex;
-            align-items: center;
             justify-content: space-between;
-            gap: 8px;
-            min-height: 44px;
-            padding: 7px 12px;
-            border-radius: 13px;
+            align-items: center;
+            padding: 1.2rem 1.6rem;
             background: var(--sky);
             color: var(--navy);
+            cursor: pointer;
+            transition: background-color .18s ease, color .18s ease;
+        }
+
+        .accordion-header:hover { background: var(--hover); }
+        .accordion-item.active .accordion-header {
+            background: var(--navy);
+            color: #fff;
+        }
+
+        .accordion-header button {
+            width: 100%;
+            border: 0;
+            background: none;
+            color: inherit;
+            text-align: left;
+            font-family: inherit;
+            font-size: 1.3rem;
             font-weight: 700;
             line-height: 1.25;
+            letter-spacing: -.2px;
+            cursor: pointer;
         }
-        .accordion-item > summary:hover { background: #e2effc; }
-        .accordion-item[open] > summary {
-            border-radius: 13px 13px 0 0;
-            background: var(--navy);
-            color: white;
+
+        button:focus-visible {
+            outline: 3px solid var(--blue);
+            outline-offset: 3px;
         }
+
+        .accordion-header button:focus-visible { border-radius: 4px; }
+        .accordion-item.active .accordion-header button:focus-visible { outline-color: #bee4ff; }
+
         .accordion-icon {
             display: grid;
             place-items: center;
-            flex: 0 0 27px;
-            height: 27px;
+            flex: 0 0 1.85rem;
+            height: 1.85rem;
+            margin-left: 1rem;
             border-radius: 50%;
             background: #dbeafa;
-            color: #18517c;
-            font-size: 1.2rem;
+            color: var(--navy);
+            font-size: 1.4rem;
             font-weight: 600;
+            line-height: 1;
+            user-select: none;
         }
-        .accordion-icon::before { content: "+"; }
-        [data-seen] > summary .accordion-icon::before { content:"✓"; color:#17643e; font-size:1rem; }
-        .accordion-item[open] > summary .accordion-icon {
+
+        .accordion-item.active .accordion-icon {
             background: #ffffff2b;
-            color: white;
+            color: #fff;
         }
-        .accordion-item[open] > summary .accordion-icon::before { content: "−"; color:white; }
-        .accordion-content { padding: 9px 12px; }
-        .info-list, .answer-text :is(ol, ul) { margin: 0; padding-inline-start: 1.3em; }
-        .info-list li + li, .answer-text li + li { margin-top: 5px; }
-        li::marker { color: var(--blue); }
-        .sub-section-title { margin-bottom: 8px; color: var(--navy); font-weight: 700; }
-        .footnote {
-            margin: 8px 0 0;
-            padding: 6px 9px;
-            border-left: 3px solid #75a9d0;
-            border-radius: 0 8px 8px 0;
-            background: var(--sky);
-            color: var(--muted);
-            font-size: .9rem;
+
+        .accordion-content-wrapper {
+            display: grid;
+            grid-template-rows: 0fr;
+            transition: grid-template-rows .35s cubic-bezier(.2, .96, .4, 1);
         }
+
+        .accordion-item.active .accordion-content-wrapper { grid-template-rows: 1fr; }
+
+        .accordion-content {
+            overflow: hidden;
+            padding: 0 1.6rem;
+        }
+
+        .accordion-item.active .accordion-content { padding: .4rem 1.6rem 1.8rem; }
+
+        .info-list {
+            margin: .75rem 0 .5rem;
+            list-style: none;
+        }
+
+        .info-list li {
+            position: relative;
+            padding-left: 1.6rem;
+            margin-bottom: .8rem;
+            font-size: .98rem;
+            line-height: 1.45;
+        }
+
+        .info-list li::before {
+            content: "•";
+            position: absolute;
+            left: .2rem;
+            top: -.1rem;
+            color: var(--blue);
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .sub-section-title {
+            margin: 1rem 0 .8rem;
+            padding-left: .75rem;
+            border-left: 4px solid #75a9d0;
+            color: var(--navy);
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
         .qa-block {
-            padding: 8px 10px;
+            margin-bottom: 1.2rem;
+            padding: .8rem 1rem;
             border: 1px solid var(--line);
             border-radius: 10px;
             background: var(--sky);
         }
-        .qa-block + .qa-block { margin-top: 8px; }
-        .qa-question { margin: 0 0 8px; font-weight: 650; }
-        .answer > summary {
-            display: inline-flex;
+
+        .qa-question {
+            display: flex;
             align-items: center;
-            min-height: 39px;
-            padding: 5px 12px;
+            gap: 8px;
+            margin-bottom: .5rem;
+            color: var(--ink);
+            font-size: 1rem;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+
+        .qa-question::before {
+            content: "❓";
+            font-size: 1.1rem;
+        }
+
+        .btn-answer {
+            min-height: 40px;
+            margin-top: .5rem;
+            padding: .4rem 1rem;
             border: 1px solid var(--line);
             border-radius: 8px;
-            background: white;
+            background: #fff;
             color: var(--blue);
-            font-size: .9rem;
+            font-family: inherit;
+            font-size: .875rem;
             font-weight: 650;
+            cursor: pointer;
+            transition: background-color .18s ease;
         }
-        .answer > summary:hover { background: #e2effc; }
-        .answer .hide, .answer[open] .show { display: none; }
-        .answer[open] .hide { display: inline; }
+
+        .btn-answer:hover, .btn-answer[aria-expanded="true"] { background: var(--hover); }
+
         .answer-text {
-            margin-top: 8px;
-            padding: 10px 12px;
-            border: 1px solid #c8dced;
+            display: none;
+            margin-top: .75rem;
+            padding: .8rem 1rem;
+            border: 1px solid var(--line);
+            border-left: 4px solid #75a9d0;
             border-radius: 8px;
-            background: white;
-            font-size: .95rem;
+            background: #fff;
+            color: var(--ink);
+            font-size: .92rem;
+            line-height: 1.45;
         }
-        @media (max-width: 480px) {
-            main { padding: 8px; }
-            .accordion-item > summary, .accordion-content { padding-inline: 11px; }
-            .accordion-content { font-size:.92rem; line-height:1.35; }
-            .qa-block { padding: 7px; }
+
+        .answer-text.visible { display: block; }
+
+        .footnote {
+            margin-top: .8rem;
+            padding: .6rem .75rem;
+            border-left: 3px solid #75a9d0;
+            border-radius: 0 8px 8px 0;
+            background: var(--sky);
+            color: var(--muted);
+            font-size: .875rem;
+            line-height: 1.45;
+        }
+
+        @media (max-width: 550px) {
+            body, .accordion-header { padding: 1rem; }
+            .accordion-header button { font-size: 1.1rem; }
+            .accordion-item.active .accordion-content { padding: .2rem 1rem 1.4rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .accordion-header, .accordion-content-wrapper, .btn-answer { transition: none; }
         }
     </style>
 </head>
-<body>
-<main data-iframe-height aria-label="Зоны осмотра объекта">
-    <div class="progress-bar">
-        <p id="progress" role="status"></p>
-        <div class="review-actions" hidden>
-            <button type="button" id="continue">Продолжить осмотр</button>
-            <button type="button" id="restart">Начать заново</button>
+<body data-iframe-height>
+<div class="container">
+    <div class="accordion" id="accordionRoot">
+        <!-- Секция 1: Зоны доступа и обстановка -->
+        <div class="accordion-item active" id="item1">
+            <div class="accordion-header">
+                <button type="button" aria-expanded="true" aria-controls="panel1">📍 1. Зоны доступа и обстановка</button>
+                <span class="accordion-icon" aria-hidden="true">−</span>
+            </div>
+            <div class="accordion-content-wrapper" id="panel1">
+                <div class="accordion-content">
+                    <ul class="info-list">
+                        <li>Состояние знаков безопасности (целостность, видимость, соответствие нормам)</li>
+                        <li>Исправность аварийного освещения (автономное, рабочее)</li>
+                        <li>Исправность вентиляции и газоанализаторов</li>
+                        <li>Отсутствие захламленности в проходах, на лестницах, путях эвакуации</li>
+                        <li>Свободный доступ к средствам пожаротушения и аварийным выходам</li>
+                    </ul>
+                    <div class="footnote">⚠️ При выявлении нарушений — ограничить доступ до устранения.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Секция 2: Оборудование -->
+        <div class="accordion-item" id="item2">
+            <div class="accordion-header">
+                <button type="button" aria-expanded="false" aria-controls="panel2">⚙️ 2. Оборудование (сосуды, аппараты, арматура)</button>
+                <span class="accordion-icon" aria-hidden="true">+</span>
+            </div>
+            <div class="accordion-content-wrapper" id="panel2" inert>
+                <div class="accordion-content">
+                    <div class="sub-section-title">🛠️ Визуальный и документарный контроль</div>
+                    <ul class="info-list">
+                        <li>Соответствие заводских номеров данным реестра (паспорт/журнал учёта)</li>
+                        <li>Наличие табличек с рабочим давлением и датой следующего освидетельствования</li>
+                        <li>Отсутствие подтеканий, коррозии, трещин на корпусе и соединениях</li>
+                        <li>Исправность блокировок, предохранительных клапанов, наличие пломб и акта настройки</li>
+                    </ul>
+                    <div class="footnote">📋 Рекомендуется фотофиксация несоответствий для отчета.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Секция 3: Персонал + интерактивный опрос -->
+        <div class="accordion-item" id="item3">
+            <div class="accordion-header">
+                <button type="button" aria-expanded="false" aria-controls="panel3">🧑‍💼 3. Персонал (опрос знаний)</button>
+                <span class="accordion-icon" aria-hidden="true">+</span>
+            </div>
+            <div class="accordion-content-wrapper" id="panel3" inert>
+                <div class="accordion-content">
+                    <div class="sub-section-title">🗣️ Краткий опрос для проверки действий в нештатной ситуации</div>
+                    
+                    <!-- Вопрос 1 -->
+                    <div class="qa-block">
+                        <div class="qa-question">Как действовать при срабатывании газоанализатора на ПДК (предельно допустимую концентрацию)?</div>
+                        <button type="button" class="btn-answer" data-answer="ans1" aria-controls="ans1" aria-expanded="false">📘 Показать алгоритм</button>
+                        <div id="ans1" class="answer-text">
+                            ✅ <strong>Правильный порядок действий:</strong><br>
+                            1. Немедленно прекратить работы в опасной зоне.<br>
+                            2. Эвакуироваться, используя СИЗОД (при наличии).<br>
+                            3. Сообщить руководителю смены / диспетчеру.<br>
+                            4. Включить аварийную вентиляцию (если предусмотрено проектом).<br>
+                            5. Не допускать включения искрящего оборудования до проветривания и устранения причины.
+                        </div>
+                    </div>
+
+                    <!-- Вопрос 2 -->
+                    <div class="qa-block">
+                        <div class="qa-question">Каковы сигналы оповещения при аварии / загазованности? Ваши действия?</div>
+                        <button type="button" class="btn-answer" data-answer="ans2" aria-controls="ans2" aria-expanded="false">📢 Показать эталон</button>
+                        <div id="ans2" class="answer-text">
+                            🚨 <strong>Сигналы и действия персонала:</strong><br>
+                            • Прерывистый звуковой сигнал + световое табло «ГАЗ» — немедленная эвакуация.<br>
+                            • Речевое оповещение: действовать согласно плану эвакуации.<br>
+                            • При достижении 1-го порога: проветрить, не включать электроприборы, сообщить ответственному.<br>
+                            • При 2-м пороге (аварийный уровень): выход из зоны, отсечение подачи газа, вызов аварийных служб.
+                        </div>
+                    </div>
+                    <div class="footnote">📌 Важно: фиксировать факт опроса в журнале, при неудовлетворительных ответах — провести внеплановый инструктаж.</div>
+                </div>
+            </div>
         </div>
     </div>
-    <details class="accordion-item" name="inspection-sections" id="access">
-        <summary>
-            <span>1. Зоны доступа и обстановка</span>
-            <span class="accordion-icon" aria-hidden="true"></span>
-        </summary>
-        <div class="accordion-content">
-            <ul class="info-list">
-                <li>Целостность и видимость знаков безопасности</li>
-                <li>Исправность рабочего и аварийного освещения</li>
-                <li>Исправность вентиляции и газоанализаторов</li>
-                <li>Свободные проходы, лестницы и пути эвакуации</li>
-                <li>Свободный доступ к средствам пожаротушения и аварийным выходам</li>
-            </ul>
-            <p class="footnote">Зафиксируйте нарушения и действуйте по процедуре объекта. При непосредственной опасности ограничьте доступ в пределах своих полномочий.</p>
-        </div>
-    </details>
-    <details class="accordion-item" name="inspection-sections" id="equipment">
-        <summary>
-            <span>2. Оборудование (сосуды, аппараты, арматура)</span>
-            <span class="accordion-icon" aria-hidden="true"></span>
-        </summary>
-        <div class="accordion-content">
-            <div class="sub-section-title">Осмотр и сверка с документами</div>
-            <ul class="info-list">
-                <li>Сверьте маркировку оборудования с паспортом и данными учета.</li>
-                <li>Проверьте, указаны ли на табличке разрешенные параметры и сроки следующих осмотров и испытаний, предусмотренных для этого оборудования.</li>
-                <li>Осмотрите корпус и соединения. Ищите следы подтекания, коррозию и трещины.</li>
-                <li>Проверьте наличие пломб и записей о проверке блокировок и настройке клапанов, если они предусмотрены для узла.</li>
-            </ul>
-            <p class="footnote">Состав сведений на табличке указан в п. 220 ФНП, утвержденных приказом Ростехнадзора от 15 декабря 2020 г. № 536. Приложите фото несоответствий, если съемка разрешена.</p>
-        </div>
-    </details>
-    <details class="accordion-item" name="inspection-sections" id="personnel">
-        <summary>
-            <span>3. Персонал (опрос знаний)</span>
-            <span class="accordion-icon" aria-hidden="true"></span>
-        </summary>
-        <div class="accordion-content">
-            <div class="sub-section-title">Действия при загазованности</div>
-            <div class="qa-block">
-                <p class="qa-question">Что делать при сигнале о загазованности?</p>
-                <details class="answer" name="personnel-answers" id="gas-response">
-                    <summary><span class="show">Показать ответ</span><span class="hide">Скрыть ответ</span></summary>
-                    <div class="answer-text">
-                        <ol>
-                            <li>Прекратить работу и выйти из опасной зоны по маршруту объекта. Применить средства защиты органов дыхания по инструкции.</li>
-                            <li>Из безопасного места сообщить диспетчеру или руководителю смены.</li>
-                            <li>Вернуться к работе после разрешения ответственного лица в порядке, установленном на объекте.</li>
-                        </ol>
-                    </div>
-                </details>
-            </div>
+</div>
 
-            <div class="qa-block">
-                <p class="qa-question">Какие сигналы действуют на вашем объекте?</p>
-                <details class="answer" name="personnel-answers" id="site-alarms">
-                    <summary><span class="show">Показать ответ</span><span class="hide">Скрыть ответ</span></summary>
-                    <div class="answer-text">
-                        <ul>
-                            <li>Назовите сигналы и действия по инструкции объекта.</li>
-                            <li>Укажите маршрут выхода и контакт для сообщения об опасности.</li>
-                            <li>Уточните, кто включает аварийную вентиляцию, перекрывает подачу газа и вызывает службы.</li>
-                        </ul>
-                    </div>
-                </details>
-            </div>
-            <p class="footnote">Зафиксируйте результат опроса по правилам объекта. Разберите с работником действия, в которых он ошибся.</p>
-        </div>
-    </details>
-</main>
+<script>
+    (function() {
+        // ------ АККОРДЕОН: плавное открытие/закрытие ------
+        const accordionItems = document.querySelectorAll('.accordion-item');
+        
+        function updateIcon(item) {
+            const iconSpan = item.querySelector('.accordion-icon');
+            if (!iconSpan) return;
+            const isActive = item.classList.contains('active');
+            iconSpan.textContent = isActive ? '−' : '+';
+            item.querySelector('.accordion-content-wrapper').inert = !isActive;
+            const btn = item.querySelector('.accordion-header button');
+            if (btn) {
+                btn.setAttribute('aria-expanded', isActive ? 'true' : 'false');
+            }
+        }
+
+        function toggleAccordion(item) {
+            item.classList.toggle('active');
+            updateIcon(item);
+        }
+
+        // Инициализация иконок и обработчиков кликов
+        accordionItems.forEach(item => {
+            updateIcon(item);
+            const header = item.querySelector('.accordion-header');
+            if (header) {
+                header.addEventListener('click', (e) => {
+                    toggleAccordion(item);
+                });
+                const button = header.querySelector('button');
+                if (button) {
+                    button.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        toggleAccordion(item);
+                    });
+                }
+            }
+        });
+
+        // ------ Интерактивные ответы для вопросов персонала ------
+        const answerButtons = document.querySelectorAll('.btn-answer');
+        answerButtons.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const targetId = this.getAttribute('data-answer');
+                if (targetId) {
+                    const answerDiv = document.getElementById(targetId);
+                    if (answerDiv) {
+                        answerDiv.classList.toggle('visible');
+                        const isVisible = answerDiv.classList.contains('visible');
+                        this.setAttribute('aria-expanded', String(isVisible));
+                        // Меняем текст кнопки в зависимости от видимости ответа
+                        if (targetId === 'ans1') {
+                            this.textContent = isVisible ? '📖 Скрыть ответ' : '📘 Показать алгоритм';
+                        } else if (targetId === 'ans2') {
+                            this.textContent = isVisible ? '📖 Скрыть ответ' : '📢 Показать эталон';
+                        }
+                    }
+                }
+            });
+        });
+    })();
+</script>
 <script>
     (() => {
-        const main = document.querySelector('main');
-        const panels = [...main.querySelectorAll('details')];
-        const first = panels[0];
-        const actions = document.querySelector('.review-actions');
-        const progress = document.querySelector('#progress');
-        const key = 'ohrana-object-inspection-v1';
-        const seen = new Set();
-        let resizeRequest;
-
-        try {
-            const saved = JSON.parse(localStorage.getItem(key));
-            for (const panel of panels) {
-                if (!Array.isArray(saved?.seen) || !saved.seen.includes(panel.id)) continue;
-                seen.add(panel.id);
-                panel.open = Array.isArray(saved.open) && saved.open.includes(panel.id);
-            }
-        } catch { /* Continue without persistent storage. */ }
-
-        function resize() {
-            if (resizeRequest !== undefined) return;
-            resizeRequest = requestAnimationFrame(() => {
-                resizeRequest = undefined;
-                window.parentIFrame?.size?.(Math.ceil(main.getBoundingClientRect().height));
+        let pendingFrame;
+        function requestFrameResize() {
+            if (pendingFrame !== undefined) return;
+            pendingFrame = requestAnimationFrame(() => {
+                pendingFrame = undefined;
+                window.parentIFrame?.size?.();
             });
         }
 
-        function saveAndRender() {
-            const open = panels.filter(panel => panel.open).map(panel => panel.id);
-            try { localStorage.setItem(key, JSON.stringify({ seen:[...seen], open })); }
-            catch { /* Keep progress in this page. */ }
-            render();
+        window.iFrameResizer = { heightCalculationMethod: 'taggedElement', onReady: requestFrameResize };
+        if (typeof ResizeObserver === 'function') {
+            new ResizeObserver(requestFrameResize).observe(document.body);
         }
-
-        function render() {
-            for (const panel of panels) panel.toggleAttribute('data-seen', seen.has(panel.id));
-            progress.textContent = `Просмотрено разделов и ответов: ${seen.size} из ${panels.length}`;
-            actions.hidden = seen.size !== panels.length;
-            resize();
-        }
-
-        window.iFrameResizer = { heightCalculationMethod: 'taggedElement', onReady: resize };
-        for (const panel of panels) {
-            panel.addEventListener('toggle', () => {
-                if (panel.open) seen.add(panel.id);
-                saveAndRender();
-            });
-        }
-        document.querySelector('#continue').addEventListener('click', () => {
-            first.open = true;
-            first.querySelector('summary').focus({ preventScroll:true });
-            saveAndRender();
-        });
-        document.querySelector('#restart').addEventListener('click', () => {
-            for (const panel of panels) panel.open = false;
-            seen.clear();
-            saveAndRender();
-            first.querySelector('summary').focus({ preventScroll:true });
-        });
-        if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(main);
-        render();
+        document.getElementById('accordionRoot').addEventListener('transitionend', requestFrameResize);
     })();
 </script>
 <script src="assets/iframeResizer.contentWindow.min.js"></script>
