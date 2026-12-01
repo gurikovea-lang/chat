@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Осмотр автокрана</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #1e293b; font: 14px/1.4 system-ui, sans-serif; }
+main { --frame-limit: min(560px, var(--panel-height, 75svh)); width: 100%; max-width: 720px; margin: auto; padding: 6px; display: flex; flex-direction: column; max-height: var(--frame-limit); }
+section { min-width: 0; border: 1px solid #d9e8f6; border-radius: 12px; padding: 12px; }
+h1, h2, p { margin: 0 0 8px; }
+h1 { color: #123b66; font-size: 19px; line-height: 1.25; }
+h2 { font-size: 17px; line-height: 1.3; }
+img { display: block; max-width: 100%; height: auto; }
+button, select, .download { font: inherit; }
+button, .download { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 11px; background: white; color: #1e293b; cursor: pointer; font-size: 13px; }
+.primary, .download { background: #16558a; border-color: #16558a; color: white; text-decoration: none; }
+:focus-visible { outline: 3px solid #16558a; outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; }
+#intro { flex: 0 1 auto; min-height: 0; height: auto; max-height: calc(var(--frame-limit) - 12px); display: flex; flex-direction: column; gap: 0; overflow: auto; }
+#intro h1 { flex: none; }
+#intro > p:not(.point) { flex: none; font-size: 13px; }
+.scene-note { color: #315a80; font-size: 12px !important; }
+.scene-space { display: flex; flex: none; width: min(100%, 440px, calc((var(--frame-limit) - 200px) * 1.3333)); aspect-ratio: 4 / 3; margin: 0 auto; align-items: center; justify-content: center; overflow: hidden; }
+.scene { position: relative; flex: none; aspect-ratio: 4 / 3; max-width: 100%; margin: 0; }
+.scene img { width: 100%; height: 100%; border-radius: 7px; }
+
+
+.pin { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); width: min(44px, 12%); height: min(44px, 15%); min-height: 0; border: 0; padding: 0; background: transparent; }
+.pin::before, .pin::after { content: ""; position: absolute; inset: 0; width: 16px; height: 16px; margin: auto; border-radius: 50%; pointer-events: none; }
+.pin::before { background: #2387cfce; }
+.pin::after { border: 1px solid #51adf0; animation: wave 2.8s ease-out infinite; }
+.pin[aria-pressed="true"]::before { background: #124d82; }
+@keyframes wave { from { transform: scale(.85); opacity: .85; } to { transform: scale(2.1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pin::after { animation: none; } }
+.point, .feedback { padding: 7px 9px; border-radius: 7px; background: #edf5fc; font-size: 13px; }
+#point { flex: none; margin: 6px 0 0; max-height: 65px; overflow: auto; }
+#notice { margin-bottom: 6px; }
+#exercise { flex: 0 1 auto; min-height: 0; height: min(410px, calc(var(--frame-limit) - 68px)); overflow: hidden; padding: 0; display: flex; flex-direction: column; }
+#exercise[data-layout="visual"] { height: min(460px, calc(var(--frame-limit) - 68px)); }
+.task-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 11px 12px 0; flex: 1; }
+#answer-form { display: contents; }
+#exercise .actions { flex: none; margin: 0; padding: 8px 12px; border-top: 1px solid #edf3f8; background: white; }
+.step { font-size: 12px; color: #475569; margin-bottom: 4px; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+.options { display: grid; gap: 6px; }
+.option { display: flex; align-items: center; gap: 7px; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; }
+.option:has(input:checked) { border-color: #16558a; background: #edf7ff; }
+input { margin: 0; accent-color: #16558a; }
+.photos { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); align-items: start; justify-content: start; gap: 7px; }
+.option.photo { display: grid; grid-template-columns: auto 1fr; width: fit-content; max-width: 100%; gap: 5px; padding: 6px; }
+.option.photo img { grid-column: 1 / -1; width: auto; height: auto; max-width: 100%; max-height: 125px; object-fit: contain; border-radius: 4px; }
+.evidence { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 7px; margin-bottom: 8px; }
+.evidence img { flex: 0 1 auto; width: auto; height: auto; max-width: calc(50% - 4px); max-height: 155px; object-fit: contain; border: 1px solid #d9e8f6; border-radius: 7px; padding: 4px; }
+.evidence img:only-child { max-width: 100%; }
+.match { display: grid; grid-template-columns: minmax(65px, 130px) minmax(0, 1fr); align-items: center; gap: 9px; padding: 5px 0; }
+.match img { width: auto; height: auto; max-width: 100%; max-height: 84px; justify-self: start; border: 1px solid #d9e8f6; padding: 3px; border-radius: 6px; }
+.match select { width: 100%; min-width: 0; min-height: 40px; font-size: 13px; color: inherit; border: 1px solid #cbd5e1; border-radius: 6px; background: white; }
+.feedback { margin: 8px 0; scroll-margin: 8px; }
+.feedback strong, .feedback span { display: block; }
+.feedback strong { margin-bottom: 3px; }
+.feedback[data-result="correct"] { background: #ecf7ff; color: #143f6a; }
+.feedback[data-result="retry"] { background: #fff4ed; color: #7c2d12; }
+#result { min-height: 0; max-height: calc(var(--frame-limit) - 68px); overflow: auto; }
+[hidden] { display: none !important; }
+@media (max-width: 420px) {
+  section { padding: 10px; }
+  h1 { font-size: 17px; } h2 { font-size: 16px; }
+  .task-content { padding: 10px 10px 0; }
+  .option.photo img { max-height: 100px; }
+  .evidence img { max-height: 135px; }
+  .match { grid-template-columns: minmax(65px, 95px) minmax(0, 1fr); }
+
+
+}
+
+
+/* Keep the full source image visible, with the controls outside it. */
+main[data-view="intro"] { max-width: min(720px, calc((var(--panel-height, 75svh) - 132px) * 1.777778 + 12px)); }
+#intro { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 0; overflow: visible; aspect-ratio: auto; max-height: none; }
+.intro-header { position: static; padding: 0 0 8px; background: none; }
+#intro .intro-header h1 { margin-bottom: 4px; font-size: 18px; }
+.intro-header p { margin: 0; color: #315a80; font-size: 12px; line-height: 1.35; }
+#intro .scene-space { width: 100%; height: auto; margin: 0; aspect-ratio: 16 / 9; }
+#intro .scene { width: 100%; height: 100%; aspect-ratio: 16 / 9; }
+#intro .scene img { width: 100%; height: 100%; border-radius: 0; clip-path: none; border-radius: 24px; }
+
+
+#point { position: absolute; z-index: 4; width: max-content; max-width: min(220px, calc(100% - 16px)); max-height: none; overflow: visible; padding: 6px 8px; margin: 0; background: #fff; border: 1px solid #d8e4ef; border-radius: 7px; color: #183b5d; box-shadow: 0 3px 10px #1d3d5a20; font-size: 12px; line-height: 1.35; pointer-events: none; }
+#point strong { display: block; margin-bottom: 2px; }
+.pin { z-index: 3; }
+@media (max-width: 420px) {
+  #intro .intro-header h1 { font-size: 16px; }
+  .intro-header p { font-size: 11px; }
+  #point { max-width: min(185px, calc(100% - 12px)); font-size: 11px; }
+
+}
+#choices .option[data-answer="correct"], .match[data-answer="correct"] { border: 1px solid #21824b; background: #edf9f0; }
+#choices .option[data-answer="wrong"], .match[data-answer="wrong"] { border: 1px solid #c74343; background: #fff0f0; }
+#choices .option[data-answer="missed"], .match[data-answer="missed"] { border: 1px dashed #af7316; background: #fff8e8; }
+.match[data-answer] { padding: 5px; border-radius: 7px; }
+.answer-status { display: block; color: #166534; font-size: 11px; line-height: 1.3; font-weight: 600; }
+[data-answer="wrong"] .answer-status { color: #a52626; }
+[data-answer="missed"] .answer-status { color: #805712; }
+.option.photo .answer-status { grid-column: 1 / -1; }
+.match .answer-status { grid-column: 2; }
+.feedback[data-result="correct"] { background: #edf9f0; color: #166534; }
+.feedback[data-result="retry"] { background: #fff2f0; color: #9c2929; }
+.record-toast { position: fixed; z-index: 20; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 10px 16px; border: 1px solid #d9e1e8; border-radius: 9px; background: #f7f9fcf5; box-shadow: 0 4px 20px #1e293b24; color: #24435e; font-size: 13px; text-align: center; pointer-events: none; }
+#act-download { padding-top: 8px; }
+
+
+/* A single frame size is used throughout each inspection. */
+main:not([data-view="intro"]) { height: var(--frame-limit); }
+#exercise, #exercise[data-layout="visual"] { height: auto; flex: 1; min-height: 0; }
+.task-content { overflow: visible; scrollbar-gutter: auto; }
+.evidence { display: flex; align-items: start; flex-wrap: wrap; gap: 6px; }
+.photo-view { display: flex; flex-direction: column; align-items: center; gap: 3px; width: fit-content; max-width: 100%; min-height: 0; padding: 3px; border: 1px solid #d9e8f6; border-radius: 6px; background: #fff; color: #426687; cursor: zoom-in; }
+.photo-view img { display: block; width: auto; height: auto; max-width: 100%; max-height: 145px; object-fit: contain; border: 0; border-radius: 3px; padding: 0; }
+.photo-view span { font-size: 10px; line-height: 1.2; font-weight: 400; }
+.evidence .photo-view { flex: 0 1 auto; }
+.evidence .photo-view img { max-height: 155px; }
+.photos { grid-template-columns: repeat(2, minmax(0, max-content)); justify-content: start; }
+.option.photo { width: fit-content; align-self: start; gap: 4px; padding: 5px; }
+.option.photo .photo-view { grid-column: 1 / -1; justify-self: start; }
+.option.photo .photo-view img { max-height: 95px; }
+.match { grid-template-columns: minmax(65px, 105px) minmax(0, 1fr); gap: 8px; padding: 4px 0; }
+.match .photo-view img { max-height: 65px; }
+.match .answer-status { grid-column: 2; margin-top: -2px; }
+#result { flex: 1; }
+dialog { width: min(520px, calc(100% - 24px)); max-height: 85svh; border: 1px solid #cbddeb; border-radius: 12px; color: #1e293b; padding: 16px; overflow: auto; }
+dialog::backdrop { background: #e2e8f0bb; }
+dialog .feedback { margin: 0 0 10px; }
+dialog .feedback strong { font-size: 16px; }
+dialog .feedback span { font-size: 14px; white-space: pre-line; }
+dialog .actions { padding: 0; }
+#image-dialog { width: fit-content; max-width: calc(100% - 24px); padding: 10px; }
+#image-dialog img { max-height: 65svh; width: auto; height: auto; max-width: 100%; object-fit: contain; }
+#image-caption { max-width: 65ch; font-size: 12px; margin-top: 6px; }
+#review { margin-left: auto; }
+@media (max-width: 560px) {
+ .evidence { margin-bottom: 6px; flex-wrap: nowrap; }
+ .evidence .photo-view img { max-height: 80px; }
+ .evidence .photo-view { max-width: calc(50% - 3px); }
+ .evidence .photo-view:only-child { max-width: 100%; }
+ .option.photo .photo-view img { max-height: 78px; }
+ .match .photo-view img { max-height: 54px; }
+ .match { grid-template-columns: minmax(60px, 84px) minmax(0, 1fr); }
+ .option { padding: 6px 7px; }
+ #exercise .actions { padding: 7px 10px; gap: 5px; }
+ #exercise .actions button { font-size: 12px; padding: 5px 8px; min-height: 36px; }
+ #review { margin-left: 0; }
+}
+#exercise[data-compact] .option { padding: 4px 6px; }
+#exercise[data-compact] .options { gap: 4px; }
+#exercise[data-compact] .task-content { padding-top: 7px; font-size: 13px; }
+#exercise[data-compact] .task-content h2 { font-size: 15px; margin-bottom: 5px; }
+#exercise[data-compact] .task-content p { margin-bottom: 5px; }
+#exercise[data-compact] .photo-view img { max-height: 58px; }
+#exercise[data-compact] .match .photo-view img { max-height: 44px; }
+
+
+.match { position: relative; }
+.match .answer-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.option.photo { position: relative; padding-bottom: 5px; }
+.option.photo .answer-status { position: absolute; bottom: 3px; left: 6px; }
+.option .answer-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Use the available question area while preserving each photograph's proportions. */
+#task-title:focus { outline: none; }
+#exercise .task-content { display: flex; flex-direction: column; }
+#choices { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#choices > legend { flex: none; }
+#choices > .options { flex: none; }
+#choices > .options.photos { flex: 1; min-height: 0; }
+.photos { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
+.option.photo { width: 100%; height: 100%; grid-template-rows: auto minmax(0, 1fr); align-content: stretch; align-items: start; padding: 6px; gap: 5px; }
+.option.photo > .photo-view { align-self: center; justify-self: center; }
+#exercise .photo-view img { max-height: none; max-width: 100%; }
+#exercise .photo-view { flex: none; max-width: 100%; align-self: center; }
+#exercise[data-kind="matching"] #choices > .options { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 6px; }
+#exercise[data-kind="matching"] .match { grid-template-columns: minmax(70px, 36%) minmax(0, 1fr); min-height: 0; height: 100%; padding: 4px; }
+.match > .photo-view { justify-self: center; }
+.evidence { min-height: 0; margin: 0; justify-content: center; align-items: center; gap: 6px; }
+@media (min-width: 561px) {
+  #exercise .task-content > #evidence { align-self: stretch; height: 100%; flex-direction: column; flex-wrap: nowrap; }
+}
+@media (max-width: 560px) {
+  #exercise .evidence { flex: none; flex-wrap: nowrap; width: 100%; padding-bottom: 5px; }
+  #exercise .evidence .photo-view { max-width: 100%; }
+  #exercise .option.photo { padding: 5px; }
+}
+#exercise[data-compact] .photo-view img, #exercise[data-compact] .match .photo-view img { max-height: none; }
+
+
+#reference-dialog { width: min(680px, calc(100% - 24px)); }
+#reference-content { font-size: 14px; line-height: 1.5; }
+#reference-content h3 { font-size: 14px; color: #16558a; margin: 14px 0 5px; }
+#reference-content h3:first-child { margin-top: 0; }
+#reference-content p { white-space: pre-line; }
+.record-example { padding: 10px 12px; border-left: 3px solid #318ed0; background: #f1f7fc; }
+.dropzones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; flex: none; margin-bottom: 6px; }
+.dropzones[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dropzone { border: 1px dashed #87a9c8; border-radius: 7px; padding: 5px; min-height: 42px; background: #f4f9fe; font-size: 11px; color: #214b73; }
+.dropzone.drag-over { border: 2px solid #1470b7; background: #e1f1ff; }
+.dropzone small { display: block; font-size: 10px; color: #475569; }
+.options.sorting { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.sort-card { padding: 5px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; font-size: 12px; }
+.sort-card select { width: 100%; min-height: 32px; font-size: 12px; }
+.sort-card[data-answer="correct"] { background: #edf9f0; border-color: #21824b; }
+.sort-card[data-answer="wrong"] { background: #fff0f0; border-color: #c74343; }
+.sort-card[data-answer="missed"] { background: #fff8e8; border-color: #af7316; }
+[data-drag] { cursor: grab; user-select: none; }
+[data-drag]:active { cursor: grabbing; }
+[data-drag] img { -webkit-user-drag: none; }
+#norms { margin-left: auto; }
+@media (max-width: 560px) {
+ .options.sorting { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+ .sort-card { font-size: 11px; padding: 4px; }
+ .sort-card select { font-size: 11px; min-height: 30px; }
+ .dropzone { font-size: 10px; padding: 4px; }
+ .dropzone small { font-size: 9px; }
+ #exercise .actions { gap: 4px; }
+ #exercise .actions button { font-size: 11px; padding: 4px 7px; }
+ #reference-content { font-size: 13px; }
+}
+
+
+.sort-card .answer-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.choice-pager { display: none; }
+@media (max-width: 560px) {
+ .choice-pager { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin: 4px 0 7px; }
+ .choice-pager button { min-height: 32px; padding: 4px 6px; font-size: 11px; }
+ .choice-pager span { font-size: 11px; }
+ .long-choices > .option { display: none; }
+ .long-choices > .option[data-current] { display: flex; }
+}
+[data-kind="sorting"] .sort-card { padding: 0; border: 0; }
+.sort-handle, .zone-target { min-height: 30px; padding: 3px 6px; font-size: 12px; width: 100%; }
+.sort-handle[aria-pressed="true"] { background: #dff0ff; border-color: #16558a; }
+.zone-target { background: #e7f2fc; }
+.zone-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
+.sort-card[data-answer="correct"] button { border-color: #21824b; background: #edf9f0; }
+.sort-card[data-answer="wrong"] button { border-color: #c74343; background: #fff0f0; }
+.act-example { width: 100%; border-collapse: collapse; font-size: 12px; }
+.act-example :is(td, th) { border: 1px solid #cbddeb; padding: 6px; text-align: left; vertical-align: top; white-space: pre-line; overflow-wrap: anywhere; }
+.act-example th { background: #edf7ff; }
+#close-task { position: absolute; top: 7px; right: 7px; min-height: 32px; width: 32px; padding: 0; font-size: 20px; }
+.question-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; grid-column: 1 / -1; grid-row: 1; margin-bottom: 5px; }
+.question-tools .step { margin: 0; }
+.question-tools button { border-radius: 999px; background: #edf7ff; color: #16558a; min-height: 28px; padding: 3px 12px; margin: 0; }
+#exercise .actions { flex-direction: row-reverse; justify-content: space-between; }
+.pin[data-state="done"]::before { background: #208253; }
+.pin[data-state="done"]::after { border-color: #208253; animation: none; }
+.pin[data-state="hint"]::before { background: #347296; width: 11px; height: 11px; }
+.pin[data-state="hint"]::after { animation: none; opacity: .4; }
+#return-to-scene { float: right; margin: 0 0 6px 8px; }
+.task-standards { border-collapse: collapse; width: 100%; font-size: 12px; margin-bottom: 8px; flex: none; }
+.task-standards :is(th, td) { border: 1px solid #cbddeb; padding: 5px; text-align: left; vertical-align: top; white-space: pre-line; }
+.task-standards th { background: #edf7ff; }
+@media (min-width: 561px) {
+  #exercise[data-kind="sorting"] .task-content > #choices { align-self: start; }
+}
+#intro .scene-space { position: relative; }
+.scene-controls {
+  position: absolute; inset: 8px 8px auto; z-index: 5;
+  display: flex; flex-wrap: wrap-reverse; gap: 5px; justify-content: end;
+  pointer-events: none;
+}
+.scene-controls button { pointer-events: auto; min-height: 34px; box-shadow: 0 2px 8px #132f4c35; }
+.scene-controls #start { order: 1; }
+.act-preview { margin-top: 12px; padding: 0; border: 0; }
+.act-preview h3 { margin: 12px 0 5px; font-size: 14px; }
+.act-preview table { margin-bottom: 8px; }
+@media (max-width: 420px) {
+  .scene-controls button { min-height: 30px; padding: 4px 7px; font-size: 11px; }
+  .scene-controls { inset: 5px 5px auto; }
+}
+.question-tools #norms { border: 1px solid #b9d6ee; border-radius: 7px; font-weight: 600; }
+
+#exercise[data-kind="sorting"] .task-standards { margin: 0; font-size: 12px; line-height: 1.25; }
+#exercise[data-kind="sorting"] .task-standards th { width: 118px; }
+.rule-pager { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 5px; }
+.rule-pager button { min-height: 28px; padding: 2px 10px; font-size: 16px; }
+@media (max-width: 680px), (max-height: 680px) {
+  #exercise[data-kind="sorting"] #task-content { display: flex; }
+  #exercise[data-kind="sorting"] #evidence { height: 94px !important; flex: none; }
+  #exercise[data-kind="sorting"] .task-standards tr:not([data-current]) { display: none; }
+}
+#answer-dialog[open] { display: flex; flex-direction: column; max-height: calc(100% - 24px); overflow: hidden; }
+#answer-dialog .feedback { min-height: 0; overflow: auto; white-space: pre-line; }
+#answer-dialog .actions { flex: none; justify-content: space-between; }
+.placed-rule { display: block; color: #42566c; font-weight: 500; }
+#exercise[data-kind="sorting"] .dropzones { grid-row: 5; grid-column: 1 / -1; margin: 8px 0; }
+#exercise[data-kind="sorting"] .zone-cards { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+#exercise[data-kind="sorting"] #choices { display: contents; }
+#exercise[data-kind="sorting"] #choices > legend { display: none; }
+#exercise[data-kind="sorting"] #choices > .options { grid-column: 2; grid-row: 4; }
+#exercise[data-kind="sorting"] #evidence { height: auto !important; align-self: start; }
+#exercise[data-kind="sorting"] #evidence .photo-view,
+#exercise[data-kind="sorting"] #evidence img { width: 100% !important; height: auto !important; }
+@media (min-width: 681px) and (min-height: 681px) {
+}
+@media (max-width: 680px), (max-height: 680px) {
+  #exercise[data-kind="sorting"] #evidence .photo-view { max-width: 180px; margin: 0 auto; }
+  #exercise[data-kind="sorting"] .dropzones { position: sticky; bottom: 0; z-index: 2; background: #fff; padding: 4px 0; }
+}
+.sort-handle[data-picked-up] { opacity: .35; cursor: grabbing; }
+.moving-rule {
+  position: fixed; z-index: 20; pointer-events: none;
+  border: 1px solid #1d6fa5; border-radius: 8px; background: #e6f4ff;
+  color: #103f66; box-shadow: 0 6px 16px #123e6260;
+  text-align: center; font: 600 12px/1.3 system-ui, sans-serif;
+  padding: 8px 6px;
+}
+.dropzones[data-ready] .dropzone { cursor: pointer; border-color: #2683bd; background: #edf8ff; }
+.dropzones[data-ready] .dropzone:hover, .dropzone.drag-over { box-shadow: inset 0 0 0 1px #1470b7; }
+.dropzone.drag-over { border-width: 1px; }
+.sort-access-hint { grid-column: 1 / -1; grid-row: 6; color: #436580; font-size: 12px; }
+    .pin {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      transform: translate(-50%, -50%);
+      width: min(44px, 11%);
+      height: min(44px, 12.5%);
+      padding: 0;
+      min-height: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .pin::before, .pin::after, .pin .wave {
+      position: absolute;
+      inset: 0;
+      width: 50%;
+      height: 50%;
+      margin: auto;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .pin::before {
+      content: "";
+      background: #268bd8;
+      opacity: .49;
+    }
+    .pin::after, .pin .wave {
+      content: "";
+      border: 1px solid #268bd8;
+      animation: marker-wave 2.8s ease-out infinite;
+    }
+    .pin .wave { animation-delay: -1.4s; }
+    @keyframes marker-wave {
+      from { transform: scale(.85); opacity: .72; }
+      to { transform: scale(2.1); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pin::after, .pin .wave { display: none; }
+    }
+
+/* Hover indicates an open hint; green continues to mean completed questions. */
+.pin { cursor: help; border-radius: 50%; }
+.pin::before { transition: background .18s ease, opacity .18s ease, box-shadow .18s ease; }
+.pin[data-active="true"]::before { background: #155a96; opacity: .95; box-shadow: 0 0 0 3px #ffffffd9, 0 0 0 5px #268bd85c; }
+.pin[data-active="true"]::after, .pin[data-active="true"] .wave { animation-play-state: paused; opacity: 0; }
+.pin:focus-visible { outline: 2px solid #16558a; outline-offset: 2px; }
+.pin[data-state="done"]::before { background: #208253; }
+.pin[data-state="done"]::after, .pin[data-state="done"] .wave { display: none; }
+
+.pin .question-mark { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: clamp(11px, 1.8vw, 17px); font-weight: 750; z-index: 1; pointer-events: none; text-shadow: 0 1px 2px #123f68; }
+.pin .question-mark[hidden] { display: none; }
+.pin[data-unseen="true"]::before { opacity: .82; }
+.feedback[data-result="hint"] { background: #edf6ff; color: #164b79; }
+.skills-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.skill-card { min-width: 0; padding: 9px 10px; border: 1px solid #d6e7f4; border-radius: 10px; background: #f7fbff; }
+.skill-card h4 { margin: 0 0 5px; font-size: 13px; color: #164b79; }
+.skill-card p { margin: 5px 0 0; font-size: 12px; line-height: 1.4; }
+.skill-bar { display: flex; height: 6px; border-radius: 8px; overflow: hidden; background: #e0ebf4; margin: 7px 0; }
+.skill-bar span { min-width: 0; }
+.skill-bar .independent { background: #208253; }
+.skill-bar .hinted { background: #268bd8; }
+.skills-summary { margin: 10px 0; }
+.skills-summary > h3 { margin: 0 0 7px; font-size: 15px; }
+@media(max-width: 560px) { .skills-grid { grid-template-columns: 1fr; } }
+
+#answer-dialog:is([data-mode="retry"], [data-mode="incomplete"]) { width: min(430px, calc(100% - 24px)); }
+
+
+.normative-navigation { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.normative-navigation button { min-height: 32px; border-radius: 8px; padding: 4px 10px; color: #16558a; background: #f3f8fd; }
+.normative-navigation button[aria-pressed="true"] { color: #fff; background: #1c6098; border-color: #1c6098; }
+.normative-excerpt[hidden] { display: none; }
+
+#point-slot { flex: none; }
+#point-slot .point:not([hidden]) { position: static; width: auto; max-width: 100%; margin-top: 6px; }
+.reference-guidance { color: #315e83; font-size: 13px; }
+.reference-flight { position: fixed; z-index: 100; pointer-events: none; border: 1px solid #aac9e4; border-radius: 9px; background: #edf6ff; color: #16558a; display: grid; place-items: center; transform-origin: top left; }
+.normative-excerpt { margin: 8px 0; padding: 8px; border: 1px solid #d6e6f2; border-radius: 8px; background: #f6faff; }
+.normative-excerpt h3 { margin: 0 0 6px; font-size: 13px; color: #16558a; }
+.normative-excerpt p { margin: 0; font-size: 12px; line-height: 1.45; white-space: pre-line; }
+#exercise[data-kind="sorting"] #choices { display: block; grid-column: 1; grid-row: 4; min-width: 0; align-self: start; }
+#exercise[data-kind="sorting"] .sort-workspace { display: grid; grid-template-columns: minmax(200px, .95fr) minmax(0, 1.15fr); gap: 12px; align-items: start; }
+#exercise[data-kind="sorting"] .sort-visual { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#exercise[data-kind="sorting"] #evidence { display: block; margin: 0; height: auto !important; grid-column: auto; grid-row: auto; }
+#exercise[data-kind="sorting"] #evidence .photo-view { width: 100% !important; height: auto !important; max-width: none; margin: 0; }
+#exercise[data-kind="sorting"] #evidence img { width: 100% !important; height: clamp(132px, 24svh, 215px) !important; object-fit: contain; }
+#exercise[data-kind="sorting"] .dropzones { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-row: auto; grid-column: auto; gap: 6px; margin: 0; padding: 0; background: transparent; }
+#exercise[data-kind="sorting"] .dropzone { min-height: 78px; padding: 6px; border-radius: 9px; }
+#exercise[data-kind="sorting"] .zone-target { min-height: 34px; height: auto; font-size: 11px; line-height: 1.25; padding: 4px; }
+#exercise[data-kind="sorting"] .zone-cards { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; min-height: 25px; }
+#exercise[data-kind="sorting"] .zone-cards .sort-card { flex: 1 1 70px; }
+#exercise[data-kind="sorting"] .zone-cards .sort-handle { font-size: 11px; min-height: 28px; padding: 4px; }
+#exercise[data-kind="sorting"] .sort-access-hint { margin: 0; font-size: 11px; line-height: 1.35; }
+#exercise[data-kind="sorting"] .options { display: block; min-width: 0; margin: 0; }
+#exercise[data-kind="sorting"] .task-standards { width: 100%; table-layout: fixed; font-size: 12px; line-height: 1.35; }
+#exercise[data-kind="sorting"] .task-standards tr { display: table-row !important; }
+#exercise[data-kind="sorting"] .task-standards th { width: 92px; padding: 5px; }
+#exercise[data-kind="sorting"] .task-standards td { padding: 0; }
+#exercise[data-kind="sorting"] .norm-description { display: block; width: 100%; min-height: 0; border: 0; border-radius: 0; padding: 6px 7px; background: #fff; color: #243449; text-align: left; white-space: normal; font-size: 12px; line-height: 1.35; cursor: pointer; }
+#exercise[data-kind="sorting"] .norm-description:hover { background: #f4f9ff; }
+#exercise[data-kind="sorting"] .norm-description:focus-visible { outline: 2px solid #268bd8; outline-offset: -2px; }
+#exercise[data-kind="sorting"] .norm-preview { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--preview-lines, 3); overflow: hidden; white-space: pre-line; }
+#exercise[data-kind="sorting"] .norm-description[aria-expanded="true"] .norm-preview { display: block; overflow: visible; }
+#exercise[data-kind="sorting"] .norm-toggle-label { display: block; color: #16558a; font-size: 10px; font-weight: 600; margin-top: 3px; }
+@media(max-width: 520px) {
+  #exercise[data-kind="sorting"] .sort-workspace { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #exercise[data-kind="sorting"] #evidence img { height: 150px !important; }
+  #exercise[data-kind="sorting"] .task-standards th { width: 86px; }
+}
+
+
+</style>
+<style>
+.current-progress { flex: none; padding: 8px 12px; margin-bottom: 8px; border-radius: 10px; background: #edf7ff; color: #123b66; font-size: .8125rem; }
+.current-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.current-progress progress { display: block; width: 100%; height: 7px; margin: 4px 0 0; border: 0; border-radius: 5px; overflow: hidden; appearance: none; background: #dcebf6; }
+progress::-webkit-progress-bar { background: #dcebf6; border-radius: 5px; }
+progress::-webkit-progress-value { background: #318ed0; border-radius: 5px; }
+progress::-moz-progress-bar { background: #318ed0; border-radius: 5px; }
+
+</style>
+<style>
+/* Approved card format: one inline frame, start height plus 200 pixels. */
+main[data-view="exercise"] {
+  --frame-limit: var(--question-frame-height);
+  width: min(100%, var(--start-frame-width, 720px)); max-width: 720px;
+  height: var(--question-frame-height); max-height: none; min-height: 0;
+  padding: 10px; border: 1px solid #cddfeb; border-radius: 20px;
+  display: flex; flex-direction: column;
+}
+main[data-view="exercise"] #task-window[open]:has(#exercise) {
+  position: relative; inset: auto; margin: 0; padding: 0; border: 0;
+  width: 100%; max-width: none; height: 100%; max-height: none;
+  min-height: 0; flex: 1; background: transparent; overflow: hidden;
+  display: flex; flex-direction: column; border-radius: 0;
+}
+main[data-view="exercise"] #task-window #exercise {
+  flex: 1; min-height: 0; height: auto; width: 100%;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto;
+}
+main[data-view="exercise"] #task-window #exercise #task-content {
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
+  gap: 8px; min-height: 0; padding: 11px 11px 0;
+  overflow: auto; overflow-anchor: none; scrollbar-gutter: auto;
+}
+main[data-view="exercise"] #task-window #exercise #task-content > :is(.question-tools, #task-title, #context, #choices) {
+  position: static; grid-area: auto; width: 100%; height: auto;
+  flex: none; min-height: 0; margin: 0; align-self: stretch;
+}
+main[data-view="exercise"] #task-window #exercise #task-title { font-size: 17px; line-height: 1.3; }
+main[data-view="exercise"] #task-window .question-tools { flex-wrap: wrap; gap: 6px; }
+main[data-view="exercise"] #task-window .question-tools button { border-radius: 8px; }
+main[data-view="exercise"] #task-window #choices { display: block; padding: 0; }
+main[data-view="exercise"] #task-window #choices > legend { margin: 0 0 6px; }
+main[data-view="exercise"] #task-window #exercise .options.photos {
+  display: grid; grid-template-columns: repeat(var(--photo-columns, 2), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--photo-rows, 2), minmax(0, 1fr));
+  grid-auto-rows: auto; gap: 8px; align-items: stretch;
+  width: 100%; height: var(--photo-gallery-height, 360px); min-height: 0; flex: none;
+}
+main[data-view="exercise"] #task-window #exercise .option.photo {
+  position: relative; display: grid; grid-template: minmax(0, 1fr) 34px / minmax(0, 1fr);
+  width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; gap: 0;
+  border-radius: 10px; background: #fff; overflow: hidden;
+}
+.option.photo .photo-pick {
+  grid-area: 1 / 1 / 3 / 2; display: flex; align-items: end; align-self: stretch; cursor: pointer;
+}
+.option.photo .photo-choice-label {
+  display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 9px;
+  font-size: 13px; line-height: 1.4;
+}
+.option.photo .photo-image-space {
+  grid-area: 1 / 1; display: grid; place-items: start center; align-self: stretch;
+  min-width: 0; min-height: 0; container-type: size; pointer-events: none;
+}
+main[data-view="exercise"] #task-window #exercise .option.photo .photo-view {
+  display: block; position: relative; width: min(100cqw, calc(100cqh * var(--photo-ratio, 1.333)));
+  height: auto; aspect-ratio: var(--photo-ratio, 1.333);
+  max-width: 100%; max-height: 100%; align-self: start; justify-self: center;
+  border: 0; border-radius: 0; margin: 0; padding: 0; pointer-events: auto;
+}
+main[data-view="exercise"] #task-window #exercise .option.photo .photo-view img {
+  display: block; width: 100%; height: 100%; min-height: 0; max-width: 100%; max-height: 100%;
+  object-fit: contain; object-position: center top; border-radius: 9px 9px 0 0;
+}
+.option.photo .photo-view:focus-visible { outline-offset: -3px; z-index: 1; }
+.option.photo .photo-view span { position: absolute; right: 4px; bottom: 4px; padding: 3px 5px;
+  border-radius: 4px; color: #143f6a; background: #fffffff0; opacity: 0; pointer-events: none; }
+.option.photo .photo-view:is(:hover, :focus-visible) span { opacity: 1; }
+main[data-view="exercise"] #task-window #exercise .option.photo:has(input:checked) { background: #f1f9ff; }
+main[data-view="exercise"] #task-window #exercise .option.photo[data-answer="correct"] { border-color: #21824b; background: #edf9f0; }
+main[data-view="exercise"] #task-window #exercise .option.photo[data-answer="wrong"] { border-color: #c74343; background: #fff0f0; }
+main[data-view="exercise"] #task-window #exercise #task-content > #inspection-workspace {
+  display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.1fr);
+  align-items: stretch; gap: 14px; width: 100%; flex: 1;
+  min-height: 260px; margin: 0; position: static; grid-area: auto;
+}
+main[data-view="exercise"] #task-window #inspection-workspace #evidence {
+  display: flex; flex-direction: column; flex-wrap: nowrap; gap: 8px;
+  width: 100%; height: 100%; min-height: 0; margin: 0; align-items: stretch;
+}
+main[data-view="exercise"] #task-window #inspection-workspace #evidence .photo-view {
+  display: grid; grid-template-rows: minmax(0, 1fr) auto;
+  flex: 1; width: 100%; height: 100%; min-height: 0; max-width: none; margin: 0; padding: 3px;
+}
+main[data-view="exercise"] #task-window #inspection-workspace #evidence img {
+  grid-area: auto; width: 100%; height: 100%; min-height: 0;
+  max-width: 100%; max-height: none; object-fit: contain;
+}
+main[data-view="exercise"] #task-window #inspection-workspace #choices { align-self: center; }
+main[data-view="exercise"] #task-window #exercise[data-kind="sorting"] .sort-workspace {
+  display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr); gap: 12px; align-items: start;
+}
+main[data-view="exercise"] #task-window #exercise[data-kind="sorting"] #evidence img { height: 235px !important; }
+main[data-view="exercise"] #task-window #exercise .actions {
+  padding: 8px 11px; min-height: 56px; background: #fff;
+}
+main[data-view="exercise"] #close-task { top: 7px; right: 7px; }
+main[data-view="exercise"] .current-progress { padding-right: 47px; }
+#image-dialog, #image-dialog * { cursor: zoom-out; }
+#image-dialog { max-width: calc(100% - 24px); }
+@media (max-width: 560px) {
+  main[data-view="exercise"] { padding: 7px; border-radius: 14px; }
+  main[data-view="exercise"] #task-window #exercise #task-title { font-size: 16px; }
+  main[data-view="exercise"] #task-window #exercise #task-content > #inspection-workspace { grid-template-columns: 1fr; flex: none; }
+  main[data-view="exercise"] #task-window #inspection-workspace #evidence { height: 230px; }
+  main[data-view="exercise"] #task-window #exercise[data-kind="sorting"] .sort-workspace { grid-template-columns: 1fr; }
+  main[data-view="exercise"] #task-window #exercise[data-kind="sorting"] #evidence img { height: 220px !important; }
+}
+
+
+
+/* Matching photographs and a stable, independent image workspace. */
+main[data-view="exercise"] #task-window #exercise #inspection-workspace[data-image-count="2"] #evidence {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr);
+}
+main[data-view="exercise"] #task-window #exercise #inspection-workspace[data-image-arrangement="stacked"] #evidence {
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+main[data-view="exercise"] #task-window #exercise .match-cards {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%;
+}
+main[data-view="exercise"] #task-window #exercise .match-cards .match {
+  display: flex; flex-direction: column; gap: 6px; height: auto; width: 100%;
+  min-width: 0; padding: 6px; border: 1px solid #d9e8f6; border-radius: 10px;
+}
+main[data-view="exercise"] #task-window #exercise .match-cards .photo-view {
+  width: 100%; height: auto; max-width: none; align-self: stretch;
+}
+main[data-view="exercise"] #task-window #exercise .match-cards .photo-view img {
+  width: 100%; height: auto; max-height: 240px; object-fit: contain; object-position: center top;
+}
+.review-npa { border: 0; padding: 0; margin: 10px 0 0; }
+.review-npa-pager { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; gap: 8px; align-items: center; margin: 0 0 8px; }
+.review-npa-pager button { min-height: 36px; padding: 0; font-size: 23px; line-height: 1; color: #16558a; background: #fff; }
+.review-npa-pager button:disabled { opacity: .4; cursor: default; }
+.review-npa-pager span { text-align: center; font-size: 12px; color: #315a80; }
+.review-npa .normative-excerpt { margin: 0; }
+.review-page[hidden] { display: none; }
+.review-page > p { margin: 0 0 8px; }
+@media (max-width: 560px) {
+  main[data-view="exercise"] #task-window #exercise .match-cards { grid-template-columns: 1fr; }
+  main[data-view="exercise"] #task-window #exercise #inspection-workspace[data-image-count="2"] #evidence { height: 230px; }
+  main[data-view="exercise"] #task-window #exercise #inspection-workspace[data-image-arrangement="stacked"] #evidence { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+}
+
+</style>
+<style>
+/* Answer feedback, selectable photo cards and completion controls. */
+#answer-dialog[data-mode="retry"] { border-color: #b74444; }
+#answer-dialog .feedback[data-result="retry"] { background: #fff0ef; color: #8d2323; }
+#answer-dialog .feedback[data-result="retry"] strong { color: #8d2323; }
+#choices .option[data-answer="wrong"] { border-color: #b74444; background: #fff0ef; }
+#choices .option[data-answer="wrong"] .answer-status {
+  position: static; width: auto; height: auto; clip-path: none; overflow: visible;
+  color: #8d2323; font-weight: 650;
+}
+#choices .option.photo[data-answer="wrong"] > .answer-status {
+  position: absolute; right: 9px; bottom: 8px; left: auto; top: auto; pointer-events: none;
+}
+#restart-inspection { order: 2; }
+#result .inspection-summary p { margin: 0 0 8px; line-height: 1.5; }
+#result .act-example { table-layout: fixed; }
+#result .act-example th:first-child { width: 42px; }
+#result .act-example td { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  #intro .scene-controls:has(#restart-inspection:not([hidden])) > button { padding: 4px 7px; min-height: 32px; }
+  #result .act-example { font-size: 11px; }
+}
+</style>
+</head>
+<body>
+<main data-view="intro"><div class="current-progress" id="current-progress" hidden="">
+  <div class="current-caption"><strong id="current-title">Осмотр автокрана</strong><span id="current-status">Задания 1/4 · Дефекты 0/3</span></div>
+  <progress id="current-bar" max="4" value="1" aria-label="Выполнено заданий осмотра"></progress>
+</div>
+
+<p id="notice" class="point" role="status" tabindex="-1" hidden=""></p>
+<section id="intro" aria-labelledby="title">
+  <header class="intro-header">
+    <h1 id="title" tabindex="-1">Осмотр автокрана</h1>
+    <p>Наведите указатель на точку, чтобы узнать, что осмотреть.</p>
+  </header>
+  <div class="scene-space"><div class="scene" id="scene"><img src="images/autocrane.png" alt="Автокран с выдвижной стрелой и выносными опорами" width="1920" height="1080"><span class="pin" data-point-key="0:Стрела" data-unseen="false" tabindex="0" role="img" data-point-name="Стрела" data-state="task" aria-label="Стрела" aria-describedby="point" data-active="false" style="--x: 43%; --y: 27%;"><span class="wave" aria-hidden="true"></span><span class="question-mark" aria-hidden="true" hidden="">?</span></span><span class="pin" data-point-key="0:Поворотная рама" data-unseen="true" tabindex="0" role="img" data-point-name="Поворотная рама" data-state="task" aria-label="Поворотная рама" aria-describedby="point" data-active="false" style="--x: 61%; --y: 54%;"><span class="wave" aria-hidden="true"></span><span class="question-mark" aria-hidden="true">?</span></span><span class="pin" data-point-key="0:Выносная опора" data-unseen="true" tabindex="0" role="img" data-point-name="Выносная опора" data-state="done" aria-label="Выносная опора – выполнено" aria-describedby="point" data-active="false" style="--x: 39%; --y: 66%;"><span class="wave" aria-hidden="true"></span><span class="question-mark" aria-hidden="true">?</span></span><span class="pin" data-point-key="0:Основание опоры" data-unseen="true" tabindex="0" role="img" data-point-name="Основание опоры" data-state="task" aria-label="Основание опоры" aria-describedby="point" data-active="false" style="--x: 60%; --y: 84%;"><span class="wave" aria-hidden="true"></span><span class="question-mark" aria-hidden="true">?</span></span><div class="point" id="point" role="status" style="left: 194.438px; top: 13.5156px;" hidden=""><strong>Стрела</strong><span>Осмотрите основной металл и выдвижные секции.</span></div></div>
+    <div class="scene-controls">
+    <button type="button" id="start" class="primary">Продолжить осмотр</button>
+    <button type="button" id="restart-inspection" hidden>Начать заново</button>
+    
+    </div>
+  </div>
+  <div id="point-slot"></div>
+</section>
+<dialog id="task-window" aria-labelledby="task-title">
+<button type="button" id="close-task" aria-label="Закрыть задание">×</button>
+<section id="exercise" aria-labelledby="task-title" data-kind="sorting" data-layout="standard" data-compact="" hidden="">
+  <form id="answer-form">
+    <div class="task-content" id="task-content">
+      <div class="question-tools" id="question-tools"><p class="step" id="step"></p><button type="button" id="norms">Нормативная справка</button></div>
+      <h2 id="task-title" tabindex="-1"></h2>
+      <p id="context" hidden></p>
+      <div class="evidence" id="evidence" hidden></div>
+      <fieldset id="choices"></fieldset>
+    </div>
+    <div class="actions">
+      <button type="submit" id="check" class="primary">Проверить ответ</button>
+      <button type="button" id="next" class="primary" hidden="">Далее</button>
+      <button type="button" id="previous-task">Назад</button>
+      <button type="button" id="review-again" hidden="">Разбор</button>
+    </div>
+  </form>
+</section>
+</dialog>
+<section id="result" aria-labelledby="result-title" hidden="">
+  <button type="button" id="return-to-scene">К схеме</button>
+  <h2 id="result-title" tabindex="-1">Осмотр завершен</h2>
+  <div class="inspection-summary">
+    <p><strong>Что обнаружили.</strong> Трещины на стреле и поворотной раме относятся к металлоконструкциям крана. Трещина у выносной опоры относится к площадке, на которую передается нагрузка. В акте указывайте точное место каждой трещины.</p>
+    <p><strong>Что делать дальше.</strong> При трещине в металлоконструкции кран к работе не допускают. При повреждении площадки прекращают подъемы и проверяют основание и установку опор по руководству по эксплуатации. Уменьшение груза не устраняет риск просадки.</p>
+  </div>
+  <section class="skills-summary" aria-labelledby="skills-title">
+    <h3 id="skills-title">Результаты по навыкам</h3>
+    <div id="skills-summary" class="skills-grid"><section class="skill-card"><h4>Распознавание дефектов</h4><div class="skill-bar" aria-hidden="true"><span class="independent" style="width: 100%;"></span><span class="hinted" style="width: 0%;"></span></div><p>Сразу: 1 из 1</p><p>После подсказки: 0</p></section><section class="skill-card"><h4>Применение норм</h4><div class="skill-bar" aria-hidden="true"><span class="independent" style="width: 50%;"></span><span class="hinted" style="width: 50%;"></span></div><p>Сразу: 1 из 2</p><p>После подсказки: 1</p></section><section class="skill-card"><h4>Принятие решений</h4><div class="skill-bar" aria-hidden="true"><span class="independent" style="width: 0%;"></span><span class="hinted" style="width: 100%;"></span></div><p>Сразу: 0 из 1</p><p>После подсказки: 1</p></section></div>
+  </section>
+  <section aria-label="Записи для акта" class="act-preview">
+    <h2>Замечания для акта проверки</h2>
+    <div id="act-preview"></div>
+  </section>
+  <div class="actions">
+    <button type="button" class="primary" id="record">Занести замечания в акт проверки</button>
+  </div>
+</section>
+
+
+<div class="record-toast" id="record-toast" role="status" aria-live="polite" hidden=""></div>
+<dialog id="answer-dialog" aria-labelledby="answer-heading" data-mode="review">
+  <div class="feedback" id="feedback" data-result="correct"></div>
+  <div class="actions">
+    <button type="button" id="answer-return">К вопросу</button>
+    <button type="button" id="answer-next" class="primary">Далее</button>
+  </div>
+</dialog>
+<dialog id="image-dialog" aria-label="Просмотр фотографии" aria-description="Нажмите в любом месте, чтобы закрыть фотографию.">
+  <img id="large-image" alt="Трещина сварного соединения поворотной рамы" src="images/source-crane-weld.png">
+  <p id="image-caption">Трещина сварного соединения поворотной рамы</p>
+  <form method="dialog" class="actions"><button type="submit" autofocus="">Закрыть фотографию</button></form>
+</dialog>
+<dialog id="reference-dialog" aria-labelledby="reference-title">
+  <h2 id="reference-title">Нормативная справка</h2>
+  <p class="reference-guidance">Справка доступна над вопросом по кнопке «Нормативная справка».</p>
+  <div id="reference-content"><div class="normative-navigation" role="group" aria-label="Пункты нормативной справки"><button type="button" aria-label="ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 251, подп. «д»" aria-pressed="true">П. 251</button><button type="button" aria-label="ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 76" aria-pressed="false">П. 76</button><button type="button" aria-label="ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 268" aria-pressed="false">П. 268</button><button type="button" aria-label="ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 177" aria-pressed="false">П. 177</button><button type="button" aria-label="ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 227" aria-pressed="false">П. 227</button></div><section class="normative-excerpt"><h3>ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 251, подп. «д»</h3><p>Эксплуатирующая организация не должна допускать ПС в работу, если при проверке установлено, что:
+д) на ПС выявлены технические неисправности:
+- трещины или остаточные деформации металлоконструкций (последние выше допустимых пределов);
+- ослабление креплений в соединениях металлоконструкций;</p></section><section class="normative-excerpt" hidden=""><h3>ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 76</h3><p>Поверхностные дефекты, выявленные при визуальном и измерительном контроле сварных соединений отремонтированных расчетных элементов металлоконструкций, должны быть исправлены до проведения контроля другими неразрушающими методами.</p></section><section class="normative-excerpt" hidden=""><h3>ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 268</h3><p>Проверка работоспособности регистратора параметров работы ПС должна выполняться согласно требованиям его руководства (инструкции) по эксплуатации.</p></section><section class="normative-excerpt" hidden=""><h3>ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 177</h3><p>Строительный подъемник считается выдержавшим статические испытания, если в течение 10 минут не произошло смещение грузонесущего устройства, а также не было обнаружено трещин, остаточных деформаций и других повреждений металлоконструкций и механизмов.</p></section><section class="normative-excerpt" hidden=""><h3>ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 227</h3><p>Установка вибраторов на таре разрешается только при вертикальном расположении оси вращения дисбалансов. Величина возмущающей силы вибратора не должна превышать 4 кН.</p></section></div>
+  <div class="actions"><button type="button" id="reference-close" class="primary">Свернуть и перейти к вопросу</button></div>
+</dialog>
+</main>
+<script>
+(() => {
+  // v4.3.6 parent page info supplies the host viewport height.
+  // https://github.com/davidjbradshaw/iframe-resizer/tree/v4.3.6
+  if (window.self !== window.top) {
+    document.documentElement.style.setProperty('--panel-height', '480px');
+    const previousReady = window.iFrameResizer?.onReady;
+    window.iFrameResizer = {
+      ...window.iFrameResizer,
+      onReady() {
+        previousReady?.();
+        window.parentIFrame?.getPageInfo?.(info => {
+          const height = Math.round(info.clientHeight * .75);
+          if (height > 0) {
+            const value = height + 'px';
+            if (document.documentElement.style.getPropertyValue('--panel-height') !== value) {
+              document.documentElement.style.setProperty('--panel-height', value);
+              window.parentIFrame?.size?.();
+            }
+          }
+        });
+      },
+    };
+  }
+  const prefix = 'prombez.inspection.v1.';
+  const memory = new Map();
+
+  function read(id) {
+    try {
+      return JSON.parse(localStorage.getItem(prefix + id)) || {};
+    } catch {
+      return memory.get(id) || {};
+    }
+  }
+
+  function update(id, defects, recorded = false) {
+    const previous = read(id);
+    const next = {
+      defects: [...new Set([...(previous.defects || []), ...defects])],
+      recorded: Boolean(recorded || previous.recorded),
+    };
+    memory.set(id, next);
+    try { localStorage.setItem(prefix + id, JSON.stringify(next)); } catch {}
+    window.dispatchEvent(new Event('inspection-progress'));
+  }
+
+  function reset(id) {
+    memory.delete(id);
+    try { localStorage.removeItem(prefix + id); } catch {}
+    window.dispatchEvent(new Event('inspection-progress'));
+  }
+
+  window.inspectionProgress = { update, reset };
+})();
+
+</script>
+<script>
+/*! iFrame Resizer (iframeSizer.contentWindow.min.js) - v4.3.5 - 2023-03-08
+ *  Desc: Include this file in any page being loaded into an iframe
+ *        to force the iframe to resize to the content size.
+ *  Requires: iframeResizer.min.js on host page.
+ *  Copyright: (c) 2023 David J. Bradshaw - dave@bradshaw.net
+ *  License: MIT
+ */
+!function(a){if("undefined"!=typeof window){var r=!0,P="",u=0,c="",s=null,D="",d=!1,j={resize:1,click:1},l=128,q=!0,f=1,n="bodyOffset",m=n,H=!0,W="",h={},g=32,B=null,p=!1,v=!1,y="[iFrameSizer]",J=y.length,w="",U={max:1,min:1,bodyScroll:1,documentElementScroll:1},b="child",V=!0,X=window.parent,T="*",E=0,i=!1,Y=null,O=16,S=1,K="scroll",M=K,Q=window,G=function(){x("onMessage function not defined")},Z=function(){},$=function(){},_={height:function(){return x("Custom height calculation function not defined"),document.documentElement.offsetHeight},width:function(){return x("Custom width calculation function not defined"),document.body.scrollWidth}},ee={},te=!1;try{var ne=Object.create({},{passive:{get:function(){te=!0}}});window.addEventListener("test",ae,ne),window.removeEventListener("test",ae,ne)}catch(e){}var oe,o,I,ie,N,A,C={bodyOffset:function(){return document.body.offsetHeight+ye("marginTop")+ye("marginBottom")},offset:function(){return C.bodyOffset()},bodyScroll:function(){return document.body.scrollHeight},custom:function(){return _.height()},documentElementOffset:function(){return document.documentElement.offsetHeight},documentElementScroll:function(){return document.documentElement.scrollHeight},max:function(){return Math.max.apply(null,e(C))},min:function(){return Math.min.apply(null,e(C))},grow:function(){return C.max()},lowestElement:function(){return Math.max(C.bodyOffset()||C.documentElementOffset(),we("bottom",Te()))},taggedElement:function(){return be("bottom","data-iframe-height")}},z={bodyScroll:function(){return document.body.scrollWidth},bodyOffset:function(){return document.body.offsetWidth},custom:function(){return _.width()},documentElementScroll:function(){return document.documentElement.scrollWidth},documentElementOffset:function(){return document.documentElement.offsetWidth},scroll:function(){return Math.max(z.bodyScroll(),z.documentElementScroll())},max:function(){return Math.max.apply(null,e(z))},min:function(){return Math.min.apply(null,e(z))},rightMostElement:function(){return we("right",Te())},taggedElement:function(){return be("right","data-iframe-width")}},re=(oe=Ee,N=null,A=0,function(){var e=Date.now(),t=O-(e-(A=A||e));return o=this,I=arguments,t<=0||O<t?(N&&(clearTimeout(N),N=null),A=e,ie=oe.apply(o,I),N||(o=I=null)):N=N||setTimeout(Oe,t),ie});k(window,"message",function(t){var n={init:function(){W=t.data,X=t.source,se(),q=!1,setTimeout(function(){H=!1},l)},reset:function(){H?R("Page reset ignored by init"):(R("Page size reset by host page"),Me("resetPage"))},resize:function(){L("resizeParent","Parent window requested size check")},moveToAnchor:function(){h.findTarget(i())},inPageLink:function(){this.moveToAnchor()},pageInfo:function(){var e=i();R("PageInfoFromParent called from parent: "+e),$(JSON.parse(e)),R(" --")},message:function(){var e=i();R("onMessage called from parent: "+e),G(JSON.parse(e)),R(" --")}};function o(){return t.data.split("]")[1].split(":")[0]}function i(){return t.data.slice(t.data.indexOf(":")+1)}function r(){return t.data.split(":")[2]in{true:1,false:1}}function e(){var e=o();e in n?n[e]():("undefined"==typeof module||!module.exports)&&"iFrameResize"in window||window.jQuery!==a&&"iFrameResize"in window.jQuery.prototype||r()||x("Unexpected message ("+t.data+")")}y===(""+t.data).slice(0,J)&&(!1===q?e():r()?n.init():R('Ignored message of type "'+o()+'". Received before initialization.'))}),k(window,"readystatechange",Ne),Ne()}function ae(){}function k(e,t,n,o){e.addEventListener(t,n,!!te&&(o||{}))}function ue(e){return e.charAt(0).toUpperCase()+e.slice(1)}function ce(e){return y+"["+w+"] "+e}function R(e){p&&"object"==typeof window.console&&console.log(ce(e))}function x(e){"object"==typeof window.console&&console.warn(ce(e))}function se(){function e(e){return"true"===e}function t(e,t){return"function"==typeof e&&(R("Setup custom "+t+"CalcMethod"),_[t]=e,e="custom"),e}{var n;n=W.slice(J).split(":"),w=n[0],u=a===n[1]?u:Number(n[1]),d=a===n[2]?d:e(n[2]),p=a===n[3]?p:e(n[3]),g=a===n[4]?g:Number(n[4]),r=a===n[6]?r:e(n[6]),c=n[7],m=a===n[8]?m:n[8],P=n[9],D=n[10],E=a===n[11]?E:Number(n[11]),h.enable=a!==n[12]&&e(n[12]),b=a===n[13]?b:n[13],M=a===n[14]?M:n[14],v=a===n[15]?v:e(n[15]),R("Initialising iFrame ("+window.location.href+")"),"iFrameResizer"in window&&Object===window.iFrameResizer.constructor&&(n=window.iFrameResizer,R("Reading data from page: "+JSON.stringify(n)),Object.keys(n).forEach(de,n),G="onMessage"in n?n.onMessage:G,Z="onReady"in n?n.onReady:Z,T="targetOrigin"in n?n.targetOrigin:T,m="heightCalculationMethod"in n?n.heightCalculationMethod:m,M="widthCalculationMethod"in n?n.widthCalculationMethod:M,m=t(m,"height"),M=t(M,"width"))}function o(e){F(0,0,e.type,e.screenY+":"+e.screenX)}function i(e,t){R("Add event listener: "+t),k(window.document,e,o)}R("TargetOrigin for parent set to: "+T),le("margin",function(e,t){-1!==t.indexOf("-")&&(x("Negative CSS value ignored for "+e),t="");return t}("margin",c=a===c?u+"px":c)),le("background",P),le("padding",D),(n=document.createElement("div")).style.clear="both",n.style.display="block",n.style.height="0",document.body.appendChild(n),he(),ge(),document.documentElement.style.height="",document.body.style.height="",R('HTML & body height set to "auto"'),R("Enable public methods"),Q.parentIFrame={autoResize:function(e){return!0===e&&!1===r?(r=!0,pe()):!1===e&&!0===r&&(r=!1,fe("remove"),null!==s&&s.disconnect(),clearInterval(B)),F(0,0,"autoResize",JSON.stringify(r)),r},close:function(){F(0,0,"close")},getId:function(){return w},getPageInfo:function(e){"function"==typeof e?($=e,F(0,0,"pageInfo")):($=function(){},F(0,0,"pageInfoStop"))},moveToAnchor:function(e){h.findTarget(e)},reset:function(){Ie("parentIFrame.reset")},scrollTo:function(e,t){F(t,e,"scrollTo")},scrollToOffset:function(e,t){F(t,e,"scrollToOffset")},sendMessage:function(e,t){F(0,0,"message",JSON.stringify(e),t)},setHeightCalculationMethod:function(e){m=e,he()},setWidthCalculationMethod:function(e){M=e,ge()},setTargetOrigin:function(e){R("Set targetOrigin: "+e),T=e},size:function(e,t){L("size","parentIFrame.size("+((e||"")+(t?","+t:""))+")",e,t)}},!0===v&&(i("mouseenter","Mouse Enter"),i("mouseleave","Mouse Leave")),pe(),h=function(){function n(e){var e=e.getBoundingClientRect(),t={x:window.pageXOffset===a?document.documentElement.scrollLeft:window.pageXOffset,y:window.pageYOffset===a?document.documentElement.scrollTop:window.pageYOffset};return{x:parseInt(e.left,10)+parseInt(t.x,10),y:parseInt(e.top,10)+parseInt(t.y,10)}}function o(e){var e=e.split("#")[1]||e,t=decodeURIComponent(e),t=document.getElementById(t)||document.getElementsByName(t)[0];a===t?(R("In page link (#"+e+") not found in iFrame, so sending to parent"),F(0,0,"inPageLink","#"+e)):(t=n(t=t),R("Moving to in page link (#"+e+") at x: "+t.x+" y: "+t.y),F(t.y,t.x,"scrollToOffset"))}function e(){var e=window.location.hash,t=window.location.href;""!==e&&"#"!==e&&o(t)}function t(){Array.prototype.forEach.call(document.querySelectorAll('a[href^="#"]'),function(e){"#"!==e.getAttribute("href")&&k(e,"click",function(e){e.preventDefault(),o(this.getAttribute("href"))})})}function i(){Array.prototype.forEach&&document.querySelectorAll?(R("Setting up location.hash handlers"),t(),k(window,"hashchange",e),setTimeout(e,l)):x("In page linking not fully supported in this browser! (See README.md for IE8 workaround)")}h.enable?i():R("In page linking not enabled");return{findTarget:o}}(),L("init","Init message from host page"),Z()}function de(e){var t=e.split("Callback");2===t.length&&(this[t="on"+t[0].charAt(0).toUpperCase()+t[0].slice(1)]=this[e],delete this[e],x("Deprecated: '"+e+"' has been renamed '"+t+"'. The old method will be removed in the next major version."))}function le(e,t){a!==t&&""!==t&&"null"!==t&&R("Body "+e+' set to "'+(document.body.style[e]=t)+'"')}function t(n){var e={add:function(e){function t(){L(n.eventName,n.eventType)}ee[e]=t,k(window,e,t,{passive:!0})},remove:function(e){var t=ee[e];delete ee[e],window.removeEventListener(e,t,!1)}};n.eventNames&&Array.prototype.map?(n.eventName=n.eventNames[0],n.eventNames.map(e[n.method])):e[n.method](n.eventName),R(ue(n.method)+" event listener: "+n.eventType)}function fe(e){t({method:e,eventType:"Animation Start",eventNames:["animationstart","webkitAnimationStart"]}),t({method:e,eventType:"Animation Iteration",eventNames:["animationiteration","webkitAnimationIteration"]}),t({method:e,eventType:"Animation End",eventNames:["animationend","webkitAnimationEnd"]}),t({method:e,eventType:"Input",eventName:"input"}),t({method:e,eventType:"Mouse Up",eventName:"mouseup"}),t({method:e,eventType:"Mouse Down",eventName:"mousedown"}),t({method:e,eventType:"Orientation Change",eventName:"orientationchange"}),t({method:e,eventType:"Print",eventNames:["afterprint","beforeprint"]}),t({method:e,eventType:"Ready State Change",eventName:"readystatechange"}),t({method:e,eventType:"Touch Start",eventName:"touchstart"}),t({method:e,eventType:"Touch End",eventName:"touchend"}),t({method:e,eventType:"Touch Cancel",eventName:"touchcancel"}),t({method:e,eventType:"Transition Start",eventNames:["transitionstart","webkitTransitionStart","MSTransitionStart","oTransitionStart","otransitionstart"]}),t({method:e,eventType:"Transition Iteration",eventNames:["transitioniteration","webkitTransitionIteration","MSTransitionIteration","oTransitionIteration","otransitioniteration"]}),t({method:e,eventType:"Transition End",eventNames:["transitionend","webkitTransitionEnd","MSTransitionEnd","oTransitionEnd","otransitionend"]}),"child"===b&&t({method:e,eventType:"IFrame Resized",eventName:"resize"})}function me(e,t,n,o){return t!==e&&(e in n||(x(e+" is not a valid option for "+o+"CalculationMethod."),e=t),R(o+' calculation method set to "'+e+'"')),e}function he(){m=me(m,n,C,"height")}function ge(){M=me(M,K,z,"width")}function pe(){var e;!0===r?(fe("add"),e=g<0,window.MutationObserver||window.WebKitMutationObserver?e?ve():s=function(){function t(e){function t(e){!1===e.complete&&(R("Attach listeners to "+e.src),e.addEventListener("load",i,!1),e.addEventListener("error",r,!1),u.push(e))}"attributes"===e.type&&"src"===e.attributeName?t(e.target):"childList"===e.type&&Array.prototype.forEach.call(e.target.querySelectorAll("img"),t)}function o(e){R("Remove listeners from "+e.src),e.removeEventListener("load",i,!1),e.removeEventListener("error",r,!1),u.splice(u.indexOf(e),1)}function n(e,t,n){o(e.target),L(t,n+": "+e.target.src)}function i(e){n(e,"imageLoad","Image loaded")}function r(e){n(e,"imageLoadFailed","Image load failed")}function a(e){L("mutationObserver","mutationObserver: "+e[0].target+" "+e[0].type),e.forEach(t)}var u=[],c=window.MutationObserver||window.WebKitMutationObserver,s=function(){var e=document.querySelector("body");return s=new c(a),R("Create body MutationObserver"),s.observe(e,{attributes:!0,attributeOldValue:!1,characterData:!0,characterDataOldValue:!1,childList:!0,subtree:!0}),s}();return{disconnect:function(){"disconnect"in s&&(R("Disconnect body MutationObserver"),s.disconnect(),u.forEach(o))}}}():(R("MutationObserver not supported in this browser!"),ve())):R("Auto Resize disabled")}function ve(){0!==g&&(R("setInterval: "+g+"ms"),B=setInterval(function(){L("interval","setInterval: "+g)},Math.abs(g)))}function ye(e,t){return t=t||document.body,t=null===(t=document.defaultView.getComputedStyle(t,null))?0:t[e],parseInt(t,10)}function we(e,t){for(var n,o=t.length,i=0,r=ue(e),a=Date.now(),u=0;u<o;u++)i<(n=t[u].getBoundingClientRect()[e]+ye("margin"+r,t[u]))&&(i=n);return a=Date.now()-a,R("Parsed "+o+" HTML elements"),R("Element position calculated in "+a+"ms"),O/2<(a=a)&&R("Event throttle increased to "+(O=2*a)+"ms"),i}function e(e){return[e.bodyOffset(),e.bodyScroll(),e.documentElementOffset(),e.documentElementScroll()]}function be(e,t){var n=document.querySelectorAll("["+t+"]");return 0===n.length&&(x("No tagged elements ("+t+") found on page"),document.querySelectorAll("body *")),we(e,n)}function Te(){return document.querySelectorAll("body *")}function Ee(e,t,n,o){function i(){e in{init:1,interval:1,size:1}||!(m in U||d&&M in U)?e in{interval:1}||R("No change in size detected"):Ie(t)}function r(e,t){return!(Math.abs(e-t)<=E)}n=a===n?C[m]():n,o=a===o?z[M]():o,r(f,n)||d&&r(S,o)||"init"===e?(Se(),F(f=n,S=o,e)):i()}function Oe(){A=Date.now(),N=null,ie=oe.apply(o,I),N||(o=I=null)}function L(e,t,n,o){i&&e in j?R("Trigger event cancelled: "+e):(e in{reset:1,resetPage:1,init:1}||R("Trigger event: "+t),("init"===e?Ee:re)(e,t,n,o))}function Se(){i||(i=!0,R("Trigger event lock on")),clearTimeout(Y),Y=setTimeout(function(){i=!1,R("Trigger event lock off"),R("--")},l)}function Me(e){f=C[m](),S=z[M](),F(f,S,e)}function Ie(e){var t=m;m=n,R("Reset trigger event: "+e),Se(),Me("reset"),m=t}function F(e,t,n,o,i){!0===V&&(a===i?i=T:R("Message targetOrigin: "+i),R("Sending message to host page ("+(e=w+":"+(e+":"+t)+":"+n+(a===o?"":":"+o))+")"),X.postMessage(y+e,i))}function Ne(){"loading"!==document.readyState&&window.parent.postMessage("[iFrameResizerChild]Ready","*")}}();
+//# sourceMappingURL=iframeResizer.contentWindow.map
+</script>
+<script>
+const data = {"scenes":[{"image":"images/autocrane.png","alt":"Автокран с выдвижной стрелой и выносными опорами","points":[[43,27,"Стрела","Осмотрите основной металл и выдвижные секции.",[2]],[61,54,"Поворотная рама","Осмотрите сварные соединения.",[1]],[39,66,"Выносная опора","Осмотрите металлоконструкции опоры.",[0]],[60,84,"Основание опоры","Осмотрите площадку и участок под опорой.",[3]]]}],"tasks":[{"title":"Выберите изображения, на которых есть нарушения требований промбезопасности","options":[{"text":"Фото 1","image":"images/69f858-choice-0-0.png","alt":"Фото 1 для осмотра оборудования"},{"text":"Фото 2","image":"images/69f858-choice-0-1.jpeg","alt":"Фото 2 для осмотра оборудования"},{"text":"Фото 3","image":"images/69f858-choice-0-2.jpeg","alt":"Фото 3 для осмотра оборудования"},{"text":"Фото 4","image":"images/69f858-choice-0-3.png","alt":"Фото 4 для осмотра оборудования"}],"correct":[0,2],"why":["Наклон крана и разрушение покрытия рядом с выносной опорой – признаки опасной установки. На фото 1 и 3 нужно оценить устойчивость и состояние основания. Работа с меньшим грузом не восстанавливает разрушенную площадку."],"defects":[],"phase":"Примените норму","multiple":true,"reference":[["ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 108","Установка кранов стрелового типа, кранов-манипуляторов, подъемников (вышек) должна производиться на подготовленной площадке с учетом категории и характера грунта. Устанавливать такие ПС для работы на свеженасыпанном неутрамбованном грунте, а также на площадке с уклоном, превышающим указанный в паспорте и (или) руководстве по эксплуатации, не разрешается."],["ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 110","Установка ПС на выносные опоры должна осуществляться в соответствии с требованиями, установленными в руководствах (инструкциях) по эксплуатации ПС. В случае отсутствия требований в руководствах (инструкциях) по эксплуатации ПС устанавливается на все выносные опоры."]],"responses":{"":["Фотографии не выбраны","Пропущены фото 1, 3.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки."],"0":["Выбраны фото 1","Верно отмечены фото 1.\n\nПропущены фото 3.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки."],"1":["Выбраны фото 2","Пропущены фото 1, 3.\n\nЛишние фото 2.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 2. Показана установка на выносных опорах без признаков разрушения основания из этого задания. Одно наличие выдвинутых опор нарушением не является.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки."],"0,1":["Выбраны фото 1, 2","Верно отмечены фото 1.\n\nПропущены фото 3.\n\nЛишние фото 2.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 2. Показана установка на выносных опорах без признаков разрушения основания из этого задания. Одно наличие выдвинутых опор нарушением не является.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки."],"2":["Выбраны фото 3","Верно отмечены фото 3.\n\nПропущены фото 1.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки."],"0,2":["Верно. Найдены оба нарушения.","Фото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки."],"1,2":["Выбраны фото 2, 3","Верно отмечены фото 3.\n\nПропущены фото 1.\n\nЛишние фото 2.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 2. Показана установка на выносных опорах без признаков разрушения основания из этого задания. Одно наличие выдвинутых опор нарушением не является.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки."],"0,1,2":["Выбраны фото 1, 2, 3","Верно отмечены фото 1, 3.\n\nЛишние фото 2.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 2. Показана установка на выносных опорах без признаков разрушения основания из этого задания. Одно наличие выдвинутых опор нарушением не является.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки."],"3":["Выбраны фото 4","Пропущены фото 1, 3.\n\nЛишние фото 4.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки.\n\nФото 4. На общем виде не показаны дефекты, по которым в задании требуется запретить работу. Не приравнивайте рабочее положение стрелы к нарушению."],"0,3":["Выбраны фото 1, 4","Верно отмечены фото 1.\n\nПропущены фото 3.\n\nЛишние фото 4.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки.\n\nФото 4. На общем виде не показаны дефекты, по которым в задании требуется запретить работу. Не приравнивайте рабочее положение стрелы к нарушению."],"1,3":["Выбраны фото 2, 4","Пропущены фото 1, 3.\n\nЛишние фото 2, 4.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 2. Показана установка на выносных опорах без признаков разрушения основания из этого задания. Одно наличие выдвинутых опор нарушением не является.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки.\n\nФото 4. На общем виде не показаны дефекты, по которым в задании требуется запретить работу. Не приравнивайте рабочее положение стрелы к нарушению."],"0,1,3":["Выбраны фото 1, 2, 4","Верно отмечены фото 1.\n\nПропущены фото 3.\n\nЛишние фото 2, 4.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 2. Показана установка на выносных опорах без признаков разрушения основания из этого задания. Одно наличие выдвинутых опор нарушением не является.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки.\n\nФото 4. На общем виде не показаны дефекты, по которым в задании требуется запретить работу. Не приравнивайте рабочее положение стрелы к нарушению."],"2,3":["Выбраны фото 3, 4","Верно отмечены фото 3.\n\nПропущены фото 1.\n\nЛишние фото 4.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки.\n\nФото 4. На общем виде не показаны дефекты, по которым в задании требуется запретить работу. Не приравнивайте рабочее положение стрелы к нарушению."],"0,2,3":["Выбраны фото 1, 3, 4","Верно отмечены фото 1, 3.\n\nЛишние фото 4.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки.\n\nФото 4. На общем виде не показаны дефекты, по которым в задании требуется запретить работу. Не приравнивайте рабочее положение стрелы к нарушению."],"1,2,3":["Выбраны фото 2, 3, 4","Верно отмечены фото 3.\n\nПропущены фото 1.\n\nЛишние фото 2, 4.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 2. Показана установка на выносных опорах без признаков разрушения основания из этого задания. Одно наличие выдвинутых опор нарушением не является.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки.\n\nФото 4. На общем виде не показаны дефекты, по которым в задании требуется запретить работу. Не приравнивайте рабочее положение стрелы к нарушению."],"0,1,2,3":["Выбраны фото 1, 2, 3, 4","Верно отмечены фото 1, 3.\n\nЛишние фото 2, 4.\n\nФото 1. Наклон крана указывает на потерю устойчивости. Работу прекращают и проверяют площадку и установку опор.\n\nФото 2. Показана установка на выносных опорах без признаков разрушения основания из этого задания. Одно наличие выдвинутых опор нарушением не является.\n\nФото 3. Разрушение основания под опорой создает риск ее просадки. Уменьшение груза не восстанавливает надежность площадки.\n\nФото 4. На общем виде не показаны дефекты, по которым в задании требуется запретить работу. Не приравнивайте рабочее положение стрелы к нарушению."]},"hint":"Оцените два признака: положение крана и состояние основания под опорой. Сверьте установку с требованиями к площадке и руководством по эксплуатации.","context":"Сравните, как установлены краны и в каком состоянии площадки у выносных опор.","ruleComments":{"correct":["На фото 3 покрытие у опоры разрушено. Осмотрите основание в месте передачи нагрузки и проверьте, может ли оно выдержать нагрузку от опоры.","На фото 1 кран наклонен. Прекратите работу, проверьте устойчивость и сверьте установку выносных опор с руководством по эксплуатации."],"retry":["Проверьте покрытие прямо у опоры. Ищите признаки разрушения площадки, на которую передается нагрузка.","Сравните положение кранов. Выдвинутые опоры сами по себе ничего не говорят об устойчивости. Обратите внимание на наклон."]}},{"title":"Какие пункты ФНП ПС № 461 относятся к выявленному нарушению? Перетащите карточки с номерами пунктов в одну из двух областей.","context":"На поворотной раме работающего автокрана обнаружена трещина в сварном соединении.","sort":["Пункт 251","Пункт 76","Пункт 268","Пункт 177","Пункт 227"],"labels":["Нарушены следующие пункты ФНП:","Другие пункты ФНП:"],"dropLabels":["Нарушены следующие пункты ФНП:","Другие пункты ФНП:"],"correct":[0,1,1,1,1],"why":["Подпункт «д» пункта 251 запрещает допускать подъемное сооружение к работе, если в его металлоконструкциях обнаружены трещины. Трещина в сварном соединении поворотной рамы подпадает под это требование. Кран нельзя допускать к работе до устранения неисправности.","Пункт 76 касается поверхностных дефектов сварных соединений после ремонта. В условии нет сведений о ремонте рамы и контроле сварного шва после него.","Пункт 268 касается проверки регистратора параметров работы. Трещина в раме не позволяет судить о состоянии или проверке регистратора.","Пункт 177 устанавливает критерии статических испытаний строительного подъемника. В задании осматривают находящийся в эксплуатации автокран.","Пункт 227 устанавливает условия установки вибраторов на таре. На фото показана рама крана, поэтому этот пункт к трещине не относится."],"reference":[["ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 251, подп. «д»","Эксплуатирующая организация не должна допускать ПС в работу, если при проверке установлено, что:\nд) на ПС выявлены технические неисправности:\n- трещины или остаточные деформации металлоконструкций (последние выше допустимых пределов);\n- ослабление креплений в соединениях металлоконструкций;"],["ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 76","Поверхностные дефекты, выявленные при визуальном и измерительном контроле сварных соединений отремонтированных расчетных элементов металлоконструкций, должны быть исправлены до проведения контроля другими неразрушающими методами."],["ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 268","Проверка работоспособности регистратора параметров работы ПС должна выполняться согласно требованиям его руководства (инструкции) по эксплуатации."],["ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 177","Строительный подъемник считается выдержавшим статические испытания, если в течение 10 минут не произошло смещение грузонесущего устройства, а также не было обнаружено трещин, остаточных деформаций и других повреждений металлоконструкций и механизмов."],["ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 227","Установка вибраторов на таре разрешается только при вертикальном расположении оси вращения дисбалансов. Величина возмущающей силы вибратора не должна превышать 4 кН."]],"images":[["images/source-crane-weld.png","Трещина сварного соединения поворотной рамы"]],"phase":"Распределите пункты ФНП","defects":[3],"drag":true,"hint":"Здесь идет осмотр работающего крана и видна трещина в раме. Ищите правило о допуске крана с таким дефектом. Отдельно проверьте, где речь идет о ремонте, испытаниях или приборах.","ruleComments":{"retry":["Определите, отвечает ли пункт на вопрос о допуске крана при обнаруженном повреждении рамы.","Сверьте стадию работ. Уточните, говорит ли пункт об осмотре при эксплуатации или о проверке после ремонта.","Определите, какой узел регулирует этот пункт. Сопоставьте его с участком, на котором обнаружена трещина.","Сравните тип оборудования и этап работы в пункте и в условии.","Проверьте, к какому оборудованию относится требование и связано ли оно с трещиной в раме."]}},{"title":"Является ли нарушением наличие трещины по основному металлу выдвижной стрелы автокрана?","options":[{"text":"Да"},{"text":"Нет"}],"correct":[0],"why":["Трещина в основном металле стрелы – критический дефект. Пункт 251, подпункт «д», ФНП ПС № 461 запрещает допуск ПС с трещинами металлоконструкций. Кран не используют до оценки состояния и устранения дефекта.","Отсутствие видимой деформации не устраняет трещину. Под нагрузкой она может развиваться. Примените запрет допуска ПС с трещинами по п. 251, подп. «д», ФНП ПС № 461."],"defects":[1],"phase":"Примените норму","reference":[["ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 251, подп. «д»","Эксплуатирующая организация не должна допускать ПС в работу, если при проверке установлено, что:\n… д) на ПС выявлены технические неисправности:\n— трещины или остаточные деформации металлоконструкций (последние выше допустимых пределов);\n— ослабление креплений в соединениях металлоконструкций; …"]],"images":[["images/crane-boom.png","Выдвижная стрела, участок осмотра"]],"responses":{"0":["Трещина стрелы исключает допуск к работе","Трещина в основном металле стрелы – критический дефект. Пункт 251, подпункт «д», ФНП ПС № 461 запрещает допуск ПС с трещинами металлоконструкций. Кран не используют до оценки состояния и устранения дефекта."],"1":["Проверьте применимость нормы","Отсутствие видимой деформации не устраняет трещину. Под нагрузкой она может развиваться. Примените запрет допуска ПС с трещинами по п. 251, подп. «д», ФНП ПС № 461."],"":["Выберите ответ","Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]},"hint":"Трещина в основном металле может развиваться под нагрузкой. Сверьте правило допуска крана с трещиной в металлоконструкции."},{"title":"Вы нашли трещину в основании выносной опоры автокрана. Ваши действия?","options":[{"text":"Не обращать внимания, потому что трещина маленькая, а опора стоит на плите и нагрузка распределится."},{"text":"Признать нарушение некритическим, ограничить грузоподъемность крана на 30 процентов и разрешить работу под личным контролем."},{"text":"Признать дефект критическим, запретить любые подъемы, потребовать усиления основания или переноса крана на другое место."}],"correct":[2],"why":["Небольшой размер трещины не подтверждает надежность основания. Под нагрузкой оно может разрушиться, вызвать наклон крана и падение груза. Подъемы нужно запретить до оценки состояния.","Ограничение грузоподъемности на треть не восстанавливает основание. Наблюдение не предотвращает внезапное разрушение. Запретите подъемы и устраните причину потери устойчивости.","Дефект угрожает устойчивости крана. Предписание – не выполнять подъемы до восстановления надежного основания или переноса крана. Способ усиления назначают по результатам оценки состояния."],"defects":[2],"phase":"Примените норму","reference":[["ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 108","Установка кранов стрелового типа, кранов-манипуляторов, подъемников (вышек) должна производиться на подготовленной площадке с учетом категории и характера грунта. Устанавливать такие ПС для работы на свеженасыпанном неутрамбованном грунте, а также на площадке с уклоном, превышающим указанный в паспорте и (или) руководстве по эксплуатации, не разрешается."],["ФНП «Правила безопасности опасных производственных объектов, на которых используются подъемные сооружения», приказ Ростехнадзора от 26.11.2020 № 461, п. 110","Установка ПС на выносные опоры должна осуществляться в соответствии с требованиями, установленными в руководствах (инструкциях) по эксплуатации ПС. В случае отсутствия требований в руководствах (инструкциях) по эксплуатации ПС устанавливается на все выносные опоры."]],"images":[["images/crane-setup-3.jpeg","Поврежденное покрытие рядом с выносной опорой"]],"responses":{"0":["Проверьте применимость нормы","Небольшой размер трещины не подтверждает надежность основания. Под нагрузкой оно может разрушиться, вызвать наклон крана и падение груза. Подъемы нужно запретить до оценки состояния."],"1":["Проверьте применимость нормы","Ограничение грузоподъемности на треть не восстанавливает основание. Наблюдение не предотвращает внезапное разрушение. Запретите подъемы и устраните причину потери устойчивости."],"2":["Поврежденное основание требует прекращения подъемов","Дефект угрожает устойчивости крана. Предписание – не выполнять подъемы до восстановления надежного основания или переноса крана. Способ усиления назначают по результатам оценки состояния."],"":["Выберите ответ","Сначала выберите вариант, затем проверьте его по условию и приведенной норме."]},"hint":"При поврежденном основании опора может просесть. Оцените, какое решение исключает подъем груза до проверки и восстановления основания.","context":"Трещина проходит по покрытию площадки у выносной опоры.","ruleComments":{"correct":["Трещина в покрытии у опоры требует проверки основания. Прекратите подъемы до восстановления надежной площадки или переноса крана.","Перед возобновлением работы проверьте установку выносных опор по руководству по эксплуатации крана."],"retry":["Оцените, что произойдет, если основание под опорой просядет. Снижение массы груза не устраняет причину просадки.","Руководство по эксплуатации задает условия установки опор. Сверьте с ним решение о дальнейшей работе на поврежденной площадке."]}}],"id":"avtokran","actSections":[["Автокран",[["1","Наличие трещины по основному металлу выдвижной стрелы автокрана и трещины в покрытии площадки у выносной опоры","Подп. «д» п. 251 ФНП ПС (Приказ Ростехнадзора от 26.11.2020 № 461) – трещина в стреле. Пп. 108, 110 – проверка площадки и установки опоры."],["2","Наличие трещины по сварному соединению поворотной рамы","Подп. «д» п. 251 ФНП ПС (Приказ Ростехнадзора от 26.11.2020 № 461)"]]]]};
+const byId = (id) => document.getElementById(id);
+const scene = byId('scene');
+const point = byId('point');
+const choices = byId('choices');
+const feedback = byId('feedback');
+const submit = byId('check');
+const next = byId('next');
+const record = byId('record');
+const toast = byId('record-toast');
+let toastTimer;
+const notice = byId('notice');
+let sceneIndex = 0;
+let taskIndex = 0;
+let answered = false;
+const completed = new Set();
+const found = new Set();
+const viewedPoints = new Set();
+const attempts = new Map();
+const practiceStorageKey = 'inspection-avtokran-v2';
+function savePractice() {
+  try { localStorage.setItem(practiceStorageKey, JSON.stringify({
+    viewedPoints: [...viewedPoints], attempts: [...attempts], completed: [...completed], reviews: [...reviews]
+  })); } catch { /* Practice remains available when browser storage is unavailable. */ }
+}
+function restorePractice() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(practiceStorageKey) || 'null');
+    if (!saved || !Array.isArray(saved.attempts) || !Array.isArray(saved.completed) || !Array.isArray(saved.reviews) || !Array.isArray(saved.viewedPoints)) return;
+    for (const key of saved.viewedPoints) if (typeof key === 'string') viewedPoints.add(key);
+    for (const entry of saved.attempts) {
+      if (!Array.isArray(entry) || entry.length !== 2) continue;
+      const [index, record] = entry;
+      if (Number.isInteger(index) && data.tasks[index] && record && Number.isInteger(record.count) && record.count > 0 && typeof record.firstCorrect === 'boolean' && ['none','hint','review'].includes(record.help)) attempts.set(index, record);
+    }
+    for (const entry of saved.reviews) {
+      if (!Array.isArray(entry) || entry.length !== 2) continue;
+      const [index, response] = entry;
+      if (Number.isInteger(index) && data.tasks[index] && Array.isArray(response) && response.length === 2 && response.every(value => typeof value === 'string')) reviews.set(index, successfulResponse(index));
+    }
+    for (const index of saved.completed) {
+      if (Number.isInteger(index) && data.tasks[index] && reviews.has(index) && attempts.has(index)) {
+        completed.add(index);
+        data.tasks[index].defects.forEach(defect => found.add(defect));
+      }
+    }
+  } catch { /* Invalid or unavailable saved state does not prevent practice. */ }
+}
+function trackAttempt(index, correct) {
+  const record = attempts.get(index) || { count: 0, firstCorrect: correct, help: 'none' };
+  record.count += 1;
+  attempts.set(index, record);
+  savePractice();
+}
+function renderSkills() {
+  const groups = [
+    ['Распознавание дефектов', [0]],
+    ['Применение норм', [1,2]],
+    ['Принятие решений', [3]]
+  ];
+  const container = byId('skills-summary');
+  container.replaceChildren();
+  for (const [title, indices] of groups) {
+    const card = element('section', '', 'skill-card');
+    card.append(element('h4', title));
+    const counts = [0,0];
+    for (const index of indices) {
+      if (!completed.has(index)) continue;
+      const attempt = attempts.get(index);
+      counts[attempt?.firstCorrect ? 0 : 1] += 1;
+    }
+    const bar = element('div', '', 'skill-bar');
+    bar.setAttribute('aria-hidden', 'true');
+    counts.forEach((count, index) => {
+      const segment = element('span', '', ['independent','hinted'][index]);
+      segment.style.width = (count / indices.length * 100) + '%';
+      bar.append(segment);
+    });
+    card.append(bar, element('p', 'Сразу: ' + counts[0] + ' из ' + indices.length),
+      element('p', 'После подсказки: ' + counts[1]));
+    container.append(card);
+  }
+}
+
+
+const defectTotal = new Set(data.tasks.flatMap(task => task.defects)).size;
+byId('current-title').textContent = byId('title').textContent;
+
+function updateCurrent() {
+  byId('current-status').textContent = 'Задания ' + completed.size + '/' + data.tasks.length +
+    ' · Дефекты ' + found.size + '/' + defectTotal;
+  byId('current-bar').max = data.tasks.length;
+  byId('current-bar').value = completed.size;
+}
+const resize = () => window.parentIFrame?.size?.();
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function sizePhotos() {
+  if (byId('exercise').hidden) return;
+  const content = byId('task-content');
+  const gallery = choices.querySelector('.photos');
+  if (!gallery) return;
+  const outerHeight = node => {
+    const style = getComputedStyle(node);
+    return node.getBoundingClientRect().height + (parseFloat(style.marginTop) || 0) +
+      (parseFloat(style.marginBottom) || 0);
+  };
+  const headingNodes = [...content.children].filter(node => node !== choices && !node.hidden);
+  const style = getComputedStyle(content);
+  const gap = parseFloat(style.rowGap) || 8;
+  const legend = choices.querySelector('legend');
+  const reserved = headingNodes.reduce((total, node) => total + outerHeight(node), 0) +
+    gap * headingNodes.length + (legend ? outerHeight(legend) : 0) +
+    (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+  const columns = content.clientWidth <= 510 ? 1 : 2;
+  const rows = Math.ceil(gallery.children.length / columns);
+  const minimum = rows * (columns === 1 ? 220 : 170) + 8 * (rows - 1);
+  const height = Math.max(minimum, Math.floor(content.clientHeight - reserved));
+  const set = (key, value) => {
+    if (gallery.style.getPropertyValue(key) !== value) gallery.style.setProperty(key, value);
+  };
+  set('--photo-columns', String(columns));
+  set('--photo-rows', String(rows));
+  set('--photo-gallery-height', height + 'px');
+}
+
+function measureNormPreviews() {
+  for (const button of choices.querySelectorAll('.norm-description')) {
+    const width = Math.round(button.getBoundingClientRect().width);
+    if (!width || button.dataset.previewWidth === String(width)) continue;
+    const wasExpanded = button.getAttribute('aria-expanded');
+    button.setAttribute('aria-expanded', 'true');
+    const preview = button.querySelector('.norm-preview');
+    const lineHeight = parseFloat(getComputedStyle(preview).lineHeight) || 16;
+    const fullLines = Math.ceil(preview.scrollHeight / lineHeight);
+    const lines = Math.max(2, Math.min(4, Math.ceil(fullLines / 2)));
+    button.style.setProperty('--preview-lines', lines);
+    button.dataset.previewWidth = String(width);
+    button.setAttribute('aria-expanded', wasExpanded);
+  }
+}
+
+function preserveQuestionScroll(change, savedTop) {
+  const content = byId('task-content');
+  const index = taskIndex;
+  const top = savedTop ?? content.scrollTop;
+  change();
+  fitTask();
+  content.scrollTop = top;
+  requestAnimationFrame(() => {
+    if (taskIndex === index && byId('task-window').open) content.scrollTop = top;
+  });
+  resize();
+}
+
+function fitTask() { if (byId('exercise').hidden) return; if (data.tasks[taskIndex].sort) measureNormPreviews(); else sizePhotos(); }
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(fitTask).observe(byId('task-content'));
+}
+
+function image(src, alt) {
+  const button = element('button', '', 'photo-view');
+  button.type = 'button';
+  button.setAttribute('aria-label', 'Увеличить фотографию. ' + alt);
+  const node = element('img');
+  node.src = src;
+  node.alt = alt;
+  node.addEventListener('load', () => {
+    fitTask();
+    resize();
+  });
+  button.append(node, element('span', 'Увеличить'));
+  button.addEventListener('click', event => {
+    event.preventDefault();
+    byId('large-image').src = src;
+    byId('large-image').alt = alt;
+    byId('image-caption').textContent = alt;
+    byId('image-dialog').showModal();
+  });
+  return button;
+}
+
+function fitScene() {
+  if (byId('intro').hidden) return;
+  const space = scene.parentElement;
+  const width = Math.max(0, Math.min(space.clientWidth, space.clientHeight * 16 / 9));
+  if (Math.abs(scene.getBoundingClientRect().width - width) > 1) {
+    scene.style.width = width + 'px';
+  }
+}
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(fitScene).observe(scene.parentElement);
+}
+
+let repositionHint = () => {};
+const referenceBlocksSeen = new Set();
+function successfulResponse(index) {
+  const task = data.tasks[index];
+  return task.sort ? sortingReview(task, task.correct.map(String), true, true) : task.responses[task.correct.join(',')];
+}
+function findHintPosition(bounds, anchor, width, height, obstacles) {
+  const inset = 6;
+  const gap = 7;
+  const centerX = (anchor.left + anchor.right - width) / 2;
+  const centerY = (anchor.top + anchor.bottom - height) / 2;
+  const minX = bounds.left + inset;
+  const maxX = bounds.right - width - inset;
+  const minY = bounds.top + inset;
+  const maxY = bounds.bottom - height - inset;
+  if (maxX < minX || maxY < minY) return null;
+  const xValues = [minX, maxX, centerX];
+  const yValues = [minY, maxY, centerY];
+  for (const rect of obstacles) {
+    xValues.push(rect.left - width - gap, rect.right + gap);
+    yValues.push(rect.top - height - gap, rect.bottom + gap);
+  }
+  let nearest = null;
+  let bestDistance = Infinity;
+  for (const x of xValues) {
+    const left = Math.max(minX, Math.min(maxX, x));
+    for (const y of yValues) {
+      const top = Math.max(minY, Math.min(maxY, y));
+      const collides = obstacles.some(rect =>
+        left < rect.right + gap && left + width > rect.left - gap &&
+        top < rect.bottom + gap && top + height > rect.top - gap);
+      if (collides) continue;
+      const distance = Math.hypot(left - centerX, top - centerY);
+      if (distance >= bestDistance) continue;
+      bestDistance = distance;
+      nearest = {left, top};
+    }
+  }
+  return nearest;
+}
+
+function renderScene() {
+  const current = data.scenes[sceneIndex];
+  const illustration = element('img');
+  illustration.src = current.image;
+  illustration.alt = current.alt;
+  illustration.width = 1920;
+  illustration.height = 1080;
+  scene.replaceChildren(illustration, point);
+  illustration.addEventListener('load', fitScene);
+  point.hidden = true;
+  let hovered = null;
+  let focused = null;
+
+  function showPoint(pin, name, hint) {
+    scene.querySelectorAll('.pin').forEach(marker => { marker.dataset.active = String(marker === pin); });
+    if (pin) {
+      viewedPoints.add(pin.dataset.pointKey);
+      pin.dataset.unseen = 'false';
+      pin.querySelector('.question-mark').textContent = '✓';
+      savePractice();
+    }
+    point.hidden = !pin;
+    if (!pin) return;
+    scene.append(point);
+    point.replaceChildren(element('strong', name), element('span', hint));
+    const bounds = scene.getBoundingClientRect();
+    const anchor = pin.getBoundingClientRect();
+    const width = point.offsetWidth;
+    const height = point.offsetHeight;
+    const obstacles = [...scene.querySelectorAll('.pin'), ...scene.parentElement.querySelectorAll('.scene-controls button')]
+      .map(control => control.getBoundingClientRect());
+    const position = findHintPosition(bounds, anchor, width, height, obstacles);
+    if (!position) {
+      byId('point-slot').append(point);
+      return;
+    }
+    point.style.left = position.left - bounds.left + 'px';
+    point.style.top = position.top - bounds.top + 'px';
+  }
+
+  function restorePoint() {
+    const active = hovered || focused;
+    showPoint(active?.pin, active?.name, active?.hint);
+  }
+
+  repositionHint = restorePoint;
+
+  for (const [x, y, name, hint, indices] of current.points) {
+    const pin = element('span', '', 'pin');
+    const wave = element('span', '', 'wave');
+    wave.setAttribute('aria-hidden', 'true');
+    const pointKey = sceneIndex + ':' + name;
+    const questionMark = element('span', '?', 'question-mark');
+    questionMark.setAttribute('aria-hidden', 'true');
+    questionMark.textContent = viewedPoints.has(pointKey) ? '✓' : '?';
+    pin.dataset.pointKey = pointKey;
+    pin.dataset.unseen = String(!viewedPoints.has(pointKey));
+    pin.append(wave, questionMark);
+    pin.tabIndex = 0;
+    pin.setAttribute('role', 'img');
+    const done = completed.size === data.tasks.length || (indices.length > 0 && indices.every(index => completed.has(index)));
+    pin.dataset.pointName = name;
+    pin.dataset.state = done ? 'done' : indices.length ? 'task' : 'hint';
+    pin.setAttribute('aria-label', name + (done ? ' – выполнено' : indices.length ? '' : ' – подсказка'));
+    pin.setAttribute('aria-describedby', 'point');
+    pin.style.setProperty('--x', x + '%');
+    pin.style.setProperty('--y', y + '%');
+    const entry = { pin, name, hint };
+    pin.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'mouse') return;
+      hovered = entry;
+      restorePoint();
+    });
+    pin.addEventListener('pointerleave', () => {
+      hovered = null;
+      restorePoint();
+    });
+    pin.addEventListener('focus', () => {
+      if (!pin.matches(':focus-visible')) return;
+      focused = entry;
+      restorePoint();
+    });
+    pin.addEventListener('blur', () => {
+      focused = null;
+      restorePoint();
+    });
+    pin.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      hovered = focused = null;
+      showPoint(null);
+    });
+    scene.append(pin);
+  }
+  fitScene();
+  resize();
+}
+
+const reviews = new Map();
+
+function show(id, focusId) {
+  const main = document.querySelector('main');
+  const modal = byId('task-window');
+  const progress = byId('current-progress');
+  const exercise = byId('exercise');
+  if (id === 'exercise' && !modal.open) {
+    // Capture the visible start frame once; the question height stays stable across tasks.
+    const bounds = main.getBoundingClientRect();
+    main.style.setProperty('--start-frame-width', bounds.width + 'px');
+    main.style.setProperty('--question-frame-height', (bounds.height + 200) + 'px');
+  }
+  main.dataset.view = id;
+  byId('intro').hidden = id !== 'intro';
+  byId('result').hidden = id !== 'result';
+  progress.hidden = id === 'intro';
+  byId('restart-inspection').hidden = id !== 'intro' || completed.size !== data.tasks.length;
+  byId('start').textContent = completed.size === data.tasks.length ? 'Посмотреть вопросы' : completed.size ? 'Продолжить осмотр' : 'Начать осмотр';
+  updateCurrent();
+  if (id === 'exercise') {
+    modal.insertBefore(progress, exercise);
+    exercise.hidden = false;
+    if (!modal.open) modal.show();
+  } else {
+    for (const dialogId of ['image-dialog', 'answer-dialog', 'reference-dialog', 'block-intro-dialog']) {
+      const dialog = byId(dialogId);
+      if (dialog?.open) dialog.close();
+    }
+    if (modal.open) modal.close();
+    exercise.hidden = true;
+    main.prepend(progress);
+    if (id === 'intro') {
+      main.style.removeProperty('--question-frame-height');
+      main.style.removeProperty('--start-frame-width');
+    }
+  }
+  if (id === 'result') { renderSkills(); renderAct(); renderScene(); }
+  const focusTarget = byId(id === 'intro' ? 'start' : focusId);
+  focusTarget?.focus({preventScroll: true});
+  fitScene();
+  resize();
+}
+
+function renderTask() {
+  for (const id of ['answer-dialog', 'image-dialog', 'reference-dialog', 'block-intro-dialog']) {
+    const dialog = byId(id);
+    if (dialog?.open) dialog.close();
+  }
+  // Restore shared nodes before replacing the preceding question's workspace.
+  const previousWorkspace = byId('inspection-workspace');
+  if (previousWorkspace) {
+    byId('task-content').append(byId('evidence'), choices);
+    previousWorkspace.remove();
+  }
+  if (byId('sort-workspace')) byId('task-content').append(byId('evidence'));
+  const task = data.tasks[taskIndex];
+  byId('exercise').removeAttribute('data-compact');
+
+  byId('exercise').dataset.kind = task.matches ? 'matching' : task.sort ? 'sorting' : 'choice';
+  byId('exercise').dataset.layout = task.matches || task.options?.[0]?.image ? 'visual' : 'standard';
+  byId('task-content').scrollTop = 0;
+  submit.textContent = task.reading ? 'Изучить требования' : 'Проверить ответ';
+  byId('norms').textContent = 'Нормативная справка';
+  byId('norms').hidden = task.reading || (!task.reference?.length);
+  byId('step').textContent = task.phase + ' · ' + (taskIndex + 1) + ' из ' + data.tasks.length;
+  byId('task-title').textContent = task.title;
+  byId('context').textContent = task.context || '';
+  byId('context').hidden = !task.context;
+  const evidence = byId('evidence');
+  evidence.replaceChildren(...(task.images || []).map(([src, alt]) => image(src, alt)));
+  evidence.hidden = !task.images;
+
+
+  feedback.replaceChildren();
+  answered = false;
+  next.hidden = true;
+  submit.hidden = false;
+  choices.disabled = false;
+  byId('previous-task').hidden = taskIndex === 0;
+  choices.replaceChildren(element('legend', task.instruction ||
+    (task.sort ? 'Распределите пункты по двум областям' : task.matches ? 'Сопоставьте фото и норму' : task.multiple ? 'Выберите все подходящие варианты' : 'Выберите один вариант')));
+  const options = element('div', '', task.options?.[0]?.image ? 'options photos' : 'options');
+  if (task.reading) {
+    choices.replaceChildren(element('p', 'Откройте требования, сопоставьте размеры с конструкцией площадки и завершите осмотр.'));
+  } else if (task.sort) {
+    const table = element('table', '', 'task-standards');
+    table.setAttribute('aria-label', 'Пункты ФНП № 461');
+    const entries = task.reference.map(([, text], index) => {
+      const row = table.insertRow();
+      const heading = element('th');
+      heading.scope = 'row';
+      const card = element('div', '', 'sort-card');
+      const handle = element('button', task.sort[index], 'sort-handle');
+      handle.type = 'button';
+      handle.setAttribute('aria-pressed', 'false');
+      const select = element('select');
+      select.hidden = true;
+      select.dataset.order = index;
+      select.append(new Option('', ''), ...task.labels.map((label, value) => new Option(label, value)));
+      card.append(handle, select);
+      heading.append(card);
+      row.append(heading);
+      const description = element('button', '', 'norm-description');
+      description.type = 'button';
+      description.setAttribute('aria-expanded', 'false');
+      description.setAttribute('aria-label', 'Раскрыть описание: ' + task.sort[index]);
+      description.append(element('span', text, 'norm-preview'), element('span', 'Развернуть', 'norm-toggle-label'));
+      let pointerScroll;
+      description.addEventListener('pointerdown', event => {
+        pointerScroll = byId('task-content').scrollTop;
+        if (event.pointerType === 'mouse') {
+          event.preventDefault();
+          description.focus({preventScroll: true});
+        }
+      });
+      description.addEventListener('click', () => {
+        preserveQuestionScroll(() => {
+        const expanded = description.getAttribute('aria-expanded') === 'true';
+        table.querySelectorAll('.norm-description').forEach(button => {
+          button.setAttribute('aria-expanded', 'false');
+          button.querySelector('.norm-toggle-label').textContent = 'Развернуть';
+          button.setAttribute('aria-label', 'Раскрыть описание: ' + button.dataset.rule);
+        });
+        description.setAttribute('aria-expanded', String(!expanded));
+        description.querySelector('.norm-toggle-label').textContent = expanded ? 'Развернуть' : 'Свернуть';
+        description.setAttribute('aria-label', (expanded ? 'Раскрыть описание: ' : 'Свернуть описание: ') + task.sort[index]);
+        }, pointerScroll);
+        pointerScroll = undefined;
+      });
+      description.dataset.rule = task.sort[index];
+      row.insertCell().append(description);
+      return card;
+    });
+    options.append(table);
+    options.sortCards = entries;
+  } else if (task.matches) {
+    task.matches.forEach(([src, alt], index) => {
+      const row = element('label', '', 'match');
+      const select = element('select');
+      select.setAttribute('aria-label', 'Вариант для фото ' + (index + 1));
+      select.append(new Option('Выберите вариант', ''), ...task.labels.map((label, i) => new Option(label, i)));
+      row.append(image(src, alt), select);
+      options.append(row);
+    });
+  } else {
+    task.options.forEach((option, index) => {
+      const label = element('label', '', option.image ? 'photo-pick' : 'option');
+      const input = element('input');
+      input.type = task.multiple ? 'checkbox' : 'radio';
+      input.name = 'option';
+      input.value = index;
+      const caption = element('span', option.text);
+      if (option.image) {
+        const card = element('div', '', 'option photo');
+        const photoSpace = element('div', '', 'photo-image-space');
+        const zoom = image(option.image, option.alt);
+        const picture = zoom.querySelector('img');
+        const setRatio = () => {
+          if (picture.naturalHeight) zoom.style.setProperty('--photo-ratio', picture.naturalWidth / picture.naturalHeight);
+        };
+        picture.addEventListener('load', setRatio);
+        setRatio();
+        const controls = element('span', '', 'photo-choice-label');
+        controls.append(input, caption);
+        label.append(controls);
+        photoSpace.append(zoom);
+        card.append(label, photoSpace);
+        options.append(card);
+      } else {
+        label.append(input, caption);
+        options.append(label);
+      }
+    });
+  }
+  if (task.drag) {
+    const zones = element('div', '', 'dropzones');
+    zones.dataset.count = task.labels.length;
+    if (task.sort) {
+      const hint = element('p', 'Можно также нажать на карточку, а затем на область переноса.', 'sort-access-hint');
+      choices.append(hint);
+    }
+    const rows = options.sortCards || [...options.children];
+    const selects = rows.map(row => row.querySelector('select'));
+    let selectedCard;
+    function selectCard(item) {
+      rows[selectedCard]?.querySelector('.sort-handle')?.setAttribute('aria-pressed', 'false');
+      selectedCard = item;
+      rows[item]?.querySelector('.sort-handle')?.setAttribute('aria-pressed', 'true');
+      zones.toggleAttribute('data-ready', item !== undefined);
+    }
+    const assign = (item, index) => {
+      selectCard(undefined);
+      selects[item].value = String(index);
+      if (task.sort) {
+        const row = rows[item];
+        const sourceCell = row.closest('th');
+        if (sourceCell) sourceCell.append(element('span', task.sort[item], 'placed-rule'));
+        zones.children[index].querySelector('.zone-cards').append(row);
+        row.querySelector('button').focus({preventScroll: true});
+      }
+      selects[item].dispatchEvent(new Event('change', {bubbles: true}));
+    };
+    const updateZones = () => {
+      [...zones.children].forEach((zone, index) => {
+        const assigned = selects.map((select, item) => select.value === String(index) ?
+          task.sort ? task.sort[item] : 'Фото ' + (item + 1) : '').filter(Boolean);
+        zone.querySelector('small').textContent = task.sort && assigned.length ? '' : assigned.join(', ') || 'Перенесите сюда';
+      });
+    };
+    rows.forEach((row, index) => {
+      const handle = row.querySelector('.sort-handle, .photo-view') || row;
+      handle.dataset.drag = '';
+      handle.draggable = false;
+      handle.style.touchAction = 'none';
+      let gesture = null;
+      let movingCard;
+      function clearDrag() {
+        movingCard?.remove();
+        movingCard = undefined;
+        gesture = null;
+        handle.removeAttribute('data-picked-up');
+        for (const zone of zones.children) zone.classList.remove('drag-over');
+      }
+      let suppressClick = false;
+      handle.addEventListener('pointerdown', event => {
+        suppressClick = false;
+        if (answered || event.button !== 0 || event.target.closest('select')) return;
+        gesture = {id: event.pointerId, x: event.clientX, y: event.clientY, moved: false};
+        const rect = handle.getBoundingClientRect();
+        gesture.offsetX = event.clientX - rect.left;
+        gesture.offsetY = event.clientY - rect.top;
+        gesture.width = rect.width;
+        handle.setPointerCapture(event.pointerId);
+      });
+      handle.addEventListener('pointermove', event => {
+        if (!gesture || gesture.id !== event.pointerId) return;
+        if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 6) gesture.moved = true;
+        if (!gesture.moved) return;
+        event.preventDefault();
+        const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.dropzone');
+        for (const zone of zones.children) zone.classList.toggle('drag-over', zone === target);
+        handle.setAttribute('data-picked-up', '');
+        if (task.sort) {
+          if (!movingCard) {
+            selectCard(undefined);
+            movingCard = element('div', task.sort[index], 'moving-rule');
+            movingCard.setAttribute('aria-hidden', 'true');
+            movingCard.style.width = gesture.width + 'px';
+            byId('task-window').append(movingCard);
+          }
+          movingCard.style.left = event.clientX - gesture.offsetX + 'px';
+          movingCard.style.top = event.clientY - gesture.offsetY + 'px';
+        }
+      });
+      handle.addEventListener('pointerup', event => {
+        if (!gesture || gesture.id !== event.pointerId) return;
+        const moved = gesture.moved;
+        const target = moved && document.elementFromPoint(event.clientX, event.clientY)?.closest('.dropzone');
+        suppressClick = moved;
+        clearDrag();
+        if (target && zones.contains(target)) assign(index, [...zones.children].indexOf(target));
+      });
+      function cancelDrag(event) {
+        if (gesture?.id === event.pointerId) clearDrag();
+      }
+      handle.addEventListener('pointercancel', cancelDrag);
+      handle.addEventListener('lostpointercapture', cancelDrag);
+      handle.addEventListener('click', event => {
+        if (!suppressClick || event.detail === 0) return;
+        suppressClick = false;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }, true);
+      if (task.sort) handle.addEventListener('click', () => {
+        if (!answered) selectCard(selectedCard === index ? undefined : index);
+      });
+      selects[index].addEventListener('change', updateZones);
+    });
+    task.labels.forEach((label, index) => {
+      const zone = element('div', '', 'dropzone');
+      zone.append(element('strong', task.dropLabels?.[index] || label), element('small', 'Перенесите сюда'));
+      if (task.sort) {
+        const target = element('button', label, 'zone-target');
+        target.type = 'button';
+        zone.firstChild.replaceWith(target);
+        zone.append(element('div', '', 'zone-cards'));
+        zone.addEventListener('click', event => {
+          if (selectedCard === undefined || answered || event.target.closest('.sort-handle')) return;
+          assign(selectedCard, index);
+        });
+      }
+      zone.addEventListener('dragover', event => {
+        if (answered) return;
+        event.preventDefault();
+        zone.classList.add('drag-over');
+      });
+      zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+      zone.addEventListener('drop', event => {
+        event.preventDefault();
+        zone.classList.remove('drag-over');
+        if (answered) return;
+        const raw = event.dataTransfer.getData('text/plain');
+        if (!/^\d+$/.test(raw)) return;
+        const item = Number(raw);
+        if (!selects[item]) return;
+        assign(item, index);
+        updateZones();
+      });
+      zones.append(zone);
+    });
+    if (task.sort) choices.append(options);
+    choices.append(zones);
+  }
+  if (task.sort) {
+    const workspace = element('div', '', 'sort-workspace');
+    workspace.id = 'sort-workspace';
+    const visual = element('div', '', 'sort-visual');
+    const zones = choices.querySelector('.dropzones');
+    const hint = choices.querySelector('.sort-access-hint');
+    visual.append(evidence, zones);
+    if (hint) visual.append(hint);
+    workspace.append(visual, options);
+    choices.append(workspace);
+  }
+  if (task.options?.length > 1 && !task.multiple && !task.options[0].image &&
+      task.options.reduce((sum, option) => sum + option.text.length, 0) > 250) {
+    options.classList.add('long-choices');
+    const pager = element('div', '', 'choice-pager');
+    const previous = element('button', 'Предыдущий');
+    const label = element('span');
+    const following = element('button', 'Следующий');
+    previous.type = following.type = 'button';
+    let current = 0;
+    const renderPage = () => {
+      [...options.children].forEach((row, index) => {
+        row.toggleAttribute('data-current', index === current);
+      });
+      label.textContent = 'Вариант ' + (current + 1) + ' из ' + task.options.length;
+      previous.disabled = current === 0;
+      following.disabled = current === task.options.length - 1;
+      fitTask();
+    };
+    previous.addEventListener('click', () => { current -= 1; renderPage(); });
+    following.addEventListener('click', () => { current += 1; renderPage(); });
+    pager.append(previous, label, following);
+    choices.append(pager);
+    renderPage();
+  }
+  if (!task.reading && !task.sort) choices.append(options);
+  if (!task.sort && task.images?.length) {
+    const workspace = element('div', '', 'inspection-workspace');
+    workspace.id = 'inspection-workspace';
+    byId('task-content').append(workspace);
+    workspace.append(evidence, choices);
+  }
+  show('exercise', 'task-title');
+  byId('task-content').scrollTop = 0;
+  byId('review-again').hidden = !reviews.has(taskIndex);
+  if (completed.has(taskIndex)) {
+    next.textContent = taskIndex === data.tasks.length - 1 && completed.size === data.tasks.length ? 'Итог осмотра' : 'Далее';
+    next.hidden = false;
+    submit.textContent = task.reading ? 'Изучить требования' : 'Ответить еще раз';
+    if (!task.reading) submit.hidden = true;
+
+  }
+  const shownIndex = taskIndex;
+  requestAnimationFrame(() => {
+    if (taskIndex !== shownIndex || !byId('task-window').open) return;
+    fitTask();
+    const key = taskIndex === 2 ? 1 : taskIndex;
+    if (!referenceBlocksSeen.has(key) && task.reference?.length) {
+      referenceBlocksSeen.add(key);
+      openReference();
+    }
+  });
+}
+
+function clearAnswerColors() {
+  for (const field of choices.querySelectorAll('input, select')) {
+    const row = field.closest('.option, .match, .sort-card') || field.parentElement;
+    delete row.dataset.answer;
+    field.removeAttribute('aria-invalid');
+    row.querySelector('.answer-status')?.remove();
+  }
+}
+
+function answerFields(task, selector) {
+  const fields = [...choices.querySelectorAll(selector)];
+  return task.sort ? fields.sort((a, b) => Number(a.dataset.order) - Number(b.dataset.order)) : fields;
+}
+
+function sortingReview(task, values, complete, correct) {
+  const relevant = values[0] === '0';
+  const unrelated = values.slice(1).flatMap((value, index) => value !== '1' ? [task.why[index + 1]] : []);
+  const reasons = correct ? task.why.slice(1) : unrelated;
+  return [
+    correct ? 'Трещина в сварном соединении – основание для запрета допуска' :
+      !complete ? 'Распределите все карточки' :
+      relevant ? 'Уточните, какие требования относятся к дефекту' : 'Найдите основание для запрета допуска',
+    [task.why[0], ...reasons].join('\n\n')
+  ];
+}
+
+function paintAnswers(task, errorsOnly = false) {
+  const fields = answerFields(task, task.matches || task.sort ? 'select' : 'input');
+  fields.forEach((field, index) => {
+    const row = field.closest('.option, .match, .sort-card') || field.parentElement;
+    let state = '';
+    if (task.matches || task.sort) {
+      state = field.value === '' ? 'missed' : Number(field.value) === task.correct[index] ? 'correct' : 'wrong';
+    } else if (field.checked) {
+      state = task.correct.includes(index) ? 'correct' : 'wrong';
+    } else if (task.multiple && task.correct.includes(index)) {
+      state = 'missed';
+    }
+    if (!state || errorsOnly && state !== 'wrong') return;
+    row.dataset.answer = state;
+    field.setAttribute('aria-invalid', String(state !== 'correct'));
+    const caption = state === 'correct' ? 'Верно' : state === 'wrong' ? 'Неверно' : 'Пропущено';
+    row.append(element('span', caption, 'answer-status'));
+  });
+}
+
+choices.addEventListener('change', () => {
+  if (!answered) submit.hidden = false;
+  if (!answered) {
+    clearAnswerColors();
+
+
+    feedback.replaceChildren();
+  
+    fitTask();
+    resize();
+  }
+});
+
+byId('answer-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (answered) return;
+  const task = data.tasks[taskIndex];
+  if (task.reading) { openReference(); return; }
+  const values = answerFields(task, task.matches || task.sort ? 'select' : 'input:checked').map(field => field.value);
+  const complete = values.length > 0 && values.every(value => value !== '');
+  if (!complete) {
+    feedback.dataset.result = 'hint';
+    const heading = element('strong', 'Сначала заполните ответ');
+    heading.id = 'answer-heading';
+    feedback.replaceChildren(heading, element('span', task.matches || task.sort ? 'Выберите значение для каждого соответствия.' : 'Выберите вариант ответа, затем нажмите «Проверить ответ».'));
+    byId('answer-next').hidden = true;
+
+    byId('answer-return').textContent = 'К вопросу';
+    byId('answer-dialog').dataset.mode = 'incomplete';
+    byId('answer-dialog').showModal();
+    byId('answer-return').focus({preventScroll: true});
+    return;
+  }
+  const correct = complete && values.length === task.correct.length &&
+    values.every((value, index) => Number(value) === task.correct[index]);
+  feedback.dataset.result = correct ? 'correct' : 'retry';
+  clearAnswerColors();
+  trackAttempt(taskIndex, correct);
+  if (correct || !task.matches && !task.sort) paintAnswers(task, !correct);
+  const response = task.sort ? sortingReview(task, values, complete, correct) : task.responses[values.join(',')];
+  if (correct) reviews.set(taskIndex, response);
+  if (correct) {
+    answered = true;
+    completed.add(taskIndex);
+    renderScene();
+    task.defects.forEach(defect => found.add(defect));
+    updateCurrent();
+    if (task.defects.length) window.inspectionProgress.update(data.id, task.defects);
+    const separateControls = task.sort || task.options?.some(option => option.image);
+    choices.disabled = !separateControls;
+    if (separateControls) {
+      answerFields(task, task.sort ? 'select' : 'input').forEach(field => { field.disabled = true; });
+    }
+    submit.hidden = true;
+    next.textContent = taskIndex === data.tasks.length - 1 && completed.size === data.tasks.length ? 'Итог осмотра' : 'Далее';
+    next.hidden = false;
+  }
+  byId('review-again').hidden = !correct || !reviews.has(taskIndex);
+  savePractice();
+  if (correct) displayReview(response, 'correct');
+  else displayHint(task);
+  fitTask();
+  resize();
+});
+
+function renderAct() {
+  const content = byId('act-preview');
+  content.replaceChildren();
+  for (const [section, records] of data.actSections) {
+    content.append(element('h3', section));
+    const table = element('table', '', 'act-example');
+    const header = table.createTHead().insertRow();
+    for (const label of ['№', 'Выявленные несоответствия', 'Пункт и наименование документа']) {
+      const cell = element('th', label);
+      cell.scope = 'col';
+      header.append(cell);
+    }
+    const body = table.createTBody();
+    for (const record of records) {
+      const row = body.insertRow();
+      record.forEach(value => { row.insertCell().textContent = value; });
+    }
+    content.append(table);
+  }
+}
+
+function appendReferences(container, task, compact = false) {
+  const references = task.reference || [];
+  const blocks = references.map(([title, text]) => {
+    const block = element('section', '', 'normative-excerpt');
+    const heading = /…|\.\.\./.test(text) && !/выдержка/i.test(title) ? title + ' (выдержка)' : title;
+    block.append(element('h3', heading), element('p', text));
+    return block;
+  });
+  if (!compact || blocks.length < 2) {
+    container.append(...blocks);
+    return;
+  }
+  const navigation = element('div', '', 'normative-navigation');
+  navigation.setAttribute('role', 'group');
+  navigation.setAttribute('aria-label', 'Пункты нормативной справки');
+  const numbers = references.map(([title]) => title.match(/п\.\s*(\d+)/)?.[1] || '');
+  const buttons = references.map(([title], index) => {
+    const number = numbers[index];
+    const duplicate = number && numbers.filter(value => value === number).length > 1;
+    const detail = duplicate ? ' · ' + title.split(',').at(-1).trim() : '';
+    const button = element('button', number ? 'П. ' + number + detail : title);
+    button.type = 'button';
+    button.setAttribute('aria-label', title);
+    button.addEventListener('click', () => select(index));
+    return button;
+  });
+  function select(index) {
+    blocks.forEach((block, current) => { block.hidden = current !== index; });
+    buttons.forEach((button, current) => { button.setAttribute('aria-pressed', String(current === index)); });
+    resize();
+  }
+  navigation.append(...buttons);
+  container.append(navigation, ...blocks);
+  select(0);
+}
+
+function collapseReference() {
+  const dialog = byId('reference-dialog');
+  const source = dialog.getBoundingClientRect();
+  dialog.close();
+  const button = byId('norms');
+  const target = button.getBoundingClientRect();
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const moving = element('div', 'Нормативная справка', 'reference-flight');
+    moving.setAttribute('aria-hidden', 'true');
+    Object.assign(moving.style, {left: source.left + 'px', top: source.top + 'px',
+      width: source.width + 'px', height: source.height + 'px'});
+    byId('task-window').append(moving);
+    const animation = moving.animate([
+      {transform: 'translate(0, 0) scale(1)', opacity: .7},
+      {transform: 'translate(' + (target.left - source.left) + 'px, ' + (target.top - source.top) + 'px) scale(' + target.width / source.width + ', ' + target.height / source.height + ')', opacity: .15}
+    ], {duration: 420, easing: 'ease-in-out'});
+    animation.finished.finally(() => moving.remove());
+    button.animate([{boxShadow:'0 0 0 0 #268bd880'}, {boxShadow:'0 0 0 8px #268bd800'}], {duration:700});
+  }
+  button.focus({preventScroll: true});
+}
+
+function openReference() {
+  const content = byId('reference-content');
+  content.replaceChildren();
+  appendReferences(content, data.tasks[taskIndex], true);
+  const dialog = byId('reference-dialog');
+  if (!dialog.open) dialog.showModal();
+  byId('reference-close').focus({preventScroll: true});
+}
+byId('norms').addEventListener('click', openReference);
+byId('reference-close').addEventListener('click', collapseReference);
+byId('reference-dialog').addEventListener('cancel', event => {
+  event.preventDefault();
+  collapseReference();
+});
+
+function makePager(items, label, className, initialIndex = 0) {
+  const controls = element('div', '', 'rule-pager ' + className);
+  const previous = element('button', '‹');
+  const following = element('button', '›');
+  const counter = element('span');
+  previous.type = following.type = 'button';
+  previous.setAttribute('aria-label', label === 'НПА' ? 'Предыдущий блок НПА' : 'Предыдущий фрагмент');
+  following.setAttribute('aria-label', label === 'НПА' ? 'Следующий блок НПА' : 'Следующий фрагмент');
+  counter.setAttribute('aria-live', 'polite');
+  let position = Math.max(0, Math.min(initialIndex, items.length - 1));
+  const update = () => {
+    items.forEach((item, index) => { item.hidden = index !== position; item.toggleAttribute('data-current', index === position); });
+    counter.textContent = label + ' ' + (position + 1) + ' из ' + items.length;
+    previous.disabled = position === 0;
+    following.disabled = position === items.length - 1;
+    resize();
+  };
+  previous.addEventListener('click', () => { if (position > 0) { position -= 1; update(); } });
+  following.addEventListener('click', () => { if (position < items.length - 1) { position += 1; update(); } });
+  controls.append(previous, counter, following);
+  update();
+  return controls;
+}
+
+function displayHint(task) {
+  const record = attempts.get(taskIndex);
+  if (record && record.help === 'none') record.help = 'hint';
+  savePractice();
+  feedback.dataset.result = 'retry';
+  const heading = element('strong', 'Неверно');
+  heading.id = 'answer-heading';
+  feedback.replaceChildren(heading);
+  appendReviewPages(feedback, task, task.hint, 'retry');
+  byId('answer-next').hidden = true;
+
+  byId('answer-return').textContent = 'Попробовать еще раз';
+  const dialog = byId('answer-dialog');
+  dialog.dataset.mode = 'retry';
+  if (!dialog.open) dialog.showModal();
+  byId('answer-return').focus({preventScroll: true});
+}
+
+function appendReviewPages(container, task, comment, result) {
+  const references = task.reference || [];
+  if (!references.length) {
+    container.append(element('p', comment));
+    return;
+  }
+  const comments = task.ruleComments?.[result] || (task.sort && result === 'correct' ? task.why : [comment]);
+  const section = element('section', '', 'review-npa');
+  section.setAttribute('aria-label', 'Разбор и нормативное обоснование');
+  const pages = references.map(([title, text], index) => {
+    const page = element('div', '', 'review-page');
+    const block = element('section', '', 'normative-excerpt');
+    const heading = /…|\.\.\./.test(text) && !/выдержка/i.test(title) ? title + ' (выдержка)' : title;
+    block.append(element('h3', heading), element('p', text));
+    page.append(element('p', comments[index] || comment), block);
+    return page;
+  });
+  if (pages.length > 1) section.append(makePager(pages, 'Разбор', 'review-npa-pager'));
+  section.append(...pages);
+  container.append(section);
+  container.scrollTop = 0;
+}
+
+function displayReview([title, text], status) {
+  if (status !== 'correct') return;
+  feedback.dataset.result = status;
+  const heading = element('strong', title);
+  heading.tabIndex = -1;
+  feedback.replaceChildren(heading);
+  appendReviewPages(feedback, data.tasks[taskIndex], text, status);
+  const dialog = byId('answer-dialog');
+  dialog.dataset.mode = 'review';
+  byId('answer-next').hidden = false;
+  byId('answer-next').textContent = next.textContent;
+  byId('answer-return').textContent = 'К вопросу';
+  heading.id = 'answer-heading';
+  feedback.scrollTop = 0;
+  if (!dialog.open) dialog.showModal();
+  byId('answer-next').focus({preventScroll: true});
+}
+
+function advanceTask() {
+  if (!completed.has(taskIndex)) return;
+  if (taskIndex + 1 < data.tasks.length) {
+    taskIndex += 1;
+  } else {
+    const pending = data.tasks.findIndex((_, index) => !completed.has(index));
+    if (pending === -1) {
+      show('result', 'result-title');
+      return;
+    }
+    taskIndex = pending;
+  }
+  renderTask();
+}
+
+next.addEventListener('click', advanceTask);
+byId('answer-next').addEventListener('click', () => {
+  byId('answer-dialog').close();
+  advanceTask();
+});
+byId('answer-return').addEventListener('click', () => {
+  byId('answer-dialog').close();
+  (submit.hidden ? next : submit).focus({preventScroll: true});
+});
+byId('review-again').addEventListener('click', () => {
+  const response = reviews.get(taskIndex);
+  if (response) displayReview(response, 'correct');
+});
+byId('previous-task').addEventListener('click', () => {
+  if (taskIndex === 0) return;
+  taskIndex -= 1;
+  renderTask();
+});
+byId('start').addEventListener('click', () => {
+  referenceBlocksSeen.clear();
+  const pending = data.tasks.findIndex((_, index) => !completed.has(index));
+  taskIndex = Math.max(0, pending);
+  renderTask();
+});
+
+byId('switch-scene')?.addEventListener('click', (event) => {
+  sceneIndex = 1 - sceneIndex;
+  event.currentTarget.textContent = sceneIndex ? 'Снаружи котельной' : 'Внутри котельной';
+  renderScene();
+});
+
+function closeTask() {
+  byId('task-window').querySelector('.moving-rule')?.remove();
+  renderScene();
+  show('intro', 'title');
+}
+byId('return-to-scene').addEventListener('click', closeTask);
+byId('close-task').addEventListener('click', closeTask);
+byId('task-window').addEventListener('cancel', event => {
+  event.preventDefault();
+  closeTask();
+});
+
+function restart(message = '') {
+  window.inspectionProgress.reset(data.id);
+  clearTimeout(toastTimer);
+  toast.hidden = true;
+  const download = byId('act-download');
+  if (download) download.hidden = true;
+  taskIndex = 0;
+  sceneIndex = 0;
+  answered = false;
+  completed.clear();
+  reviews.clear();
+  found.clear();
+  attempts.clear();
+  viewedPoints.clear();
+  referenceBlocksSeen.clear();
+  savePractice();
+
+  const switchScene = byId('switch-scene');
+  if (switchScene) switchScene.textContent = 'Внутри котельной';
+  notice.textContent = message;
+  notice.hidden = !message;
+  renderScene();
+  show('intro', message ? 'notice' : 'title');
+}
+
+function notify(message) {
+  clearTimeout(toastTimer);
+  toast.textContent = message;
+  toast.hidden = false;
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+    toast.textContent = '';
+  }, 3000);
+}
+
+byId('restart-inspection').addEventListener('click', () => {
+  if (completed.size !== data.tasks.length) return;
+  restart('Новый осмотр готов. Нажмите «Начать осмотр», чтобы пройти задания снова.');
+});
+
+record.addEventListener('click', () => {
+  if (byId('result').hidden) return;
+  window.inspectionProgress.update(data.id, [], true);
+  closeTask();
+  notify('Замечания внесены в акт');
+});
+
+// A subsequent click anywhere dismisses only the enlarged photograph.
+document.addEventListener('click', event => {
+  const dialog = byId('image-dialog');
+  if (!dialog.open) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  dialog.close();
+}, true);
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !byId('task-window').open) return;
+  if (['image-dialog', 'answer-dialog', 'reference-dialog', 'block-intro-dialog'].some(id => byId(id)?.open)) return;
+  event.preventDefault();
+  closeTask();
+});
+
+restorePractice();
+renderScene();
+show('intro', 'title');
+</script>
+
+
+</body></html>
