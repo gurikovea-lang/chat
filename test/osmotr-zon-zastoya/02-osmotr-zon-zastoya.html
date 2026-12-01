@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Технический осмотр зон застоя</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #152d42;
+            --muted: #385970;
+            --navy: #1e4b6e;
+            --blue: #075f9b;
+            --sky: #f0f6fe;
+            --line: #bbd4e8;
+        }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body {
+            margin: 0;
+            background: white;
+            color: var(--ink);
+            font: 1rem/1.45 system-ui, sans-serif;
+        }
+        main {
+            max-width: 880px;
+            margin: auto;
+            padding: 14px;
+            overflow-wrap: anywhere;
+        }
+        header { margin-bottom: 16px; }
+        h1 { margin: 0 0 6px; font-size: clamp(1.3rem, 4vw, 1.65rem); line-height: 1.2; }
+        header p { margin: 0; max-width: 66ch; color: var(--muted); }
+        .progress-bar,.review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .progress-bar { justify-content: space-between; margin-bottom: 9px; }
+        .progress-bar p { margin: 0; font-size: .9rem; font-weight: 650; }
+        .review-actions button {
+            min-height: 40px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
+            background: white; color: var(--blue); font: inherit; font-size: .88rem; font-weight: 650; cursor: pointer;
+        }
+        .review-actions button:hover { background: var(--sky); }
+        button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+        .zones {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .zone {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            padding: 0;
+            background: white;
+            color: inherit;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            box-shadow: 0 3px 10px #152d420d;
+            text-align: left;
+            font: inherit;
+            cursor: pointer;
+        }
+        .zone:hover { border-color: #719ebf; box-shadow: 0 4px 12px #152d4219; }
+        .zone:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+        .name {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 9px 10px;
+            min-height: 54px;
+            border-radius: 13px 13px 0 0;
+            background: var(--sky);
+            color: var(--navy);
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .zone[aria-pressed=true] .name { background: var(--navy); color: white; }
+        .zone[data-seen] .name::after { content:"✓"; margin-inline-start:auto; padding-inline-start:5px; color:#17643e; }
+        .zone[data-seen][aria-pressed=true] .name::after { color:#b9f4d0; }
+        .media {
+            position: relative;
+            display: grid;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            background: #e7f0f7;
+            border-block: 1px solid var(--line);
+        }
+        .media img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity .23s ease;
+        }
+        .media .after { opacity: 0; }
+        .zone[aria-pressed=true] img.before { opacity: 0; }
+        .zone[aria-pressed=true] img.after { opacity: 1; }
+        .body {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            flex: 1;
+            gap: 7px;
+            width: 100%;
+            padding: 10px 11px;
+        }
+        .status {
+            display: inline-block;
+            padding: 3px 7px;
+            border-radius: 5px;
+            background: var(--sky);
+            color: var(--navy);
+            font-size: .77rem;
+            font-weight: 700;
+        }
+        .zone[aria-pressed=true] .status { background: #ffedd6; color: #77380b; }
+        .description, .status, .action { display: grid; }
+        .description, .action { font-size: .9rem; }
+        .description > span, .status > span, .action > span { grid-area: 1 / 1; }
+        .body .after, .zone[aria-pressed=true] .body .before { visibility: hidden; }
+        .zone[aria-pressed=true] .body .after { visibility: visible; }
+        .action {
+            margin-top: auto;
+            padding-top: 3px;
+            color: var(--blue);
+            font-weight: 650;
+        }
+        .zone:hover .action { text-decoration: underline; text-underline-offset: 3px; }
+        @media (max-width: 570px) {
+            .zones { grid-template-columns: minmax(0, 1fr); }
+            main { max-width: 465px; padding: 9px; }
+            .zone { display: grid; grid-template-columns:minmax(0, 2fr) minmax(0, 3fr); align-items:center; }
+            .name { grid-column:1 / -1; min-height: 0; padding-block: 7px; }
+            .media { aspect-ratio: 4 / 3; border-block: 0; }
+            .body { padding: 6px 7px; gap: 4px; }
+            .body .status { display:none; }
+            .description,.action { font-size:.84rem; line-height:1.28; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .media img { transition: none; }
+        }
+    </style>
+</head>
+<body>
+<main data-iframe-height>
+    <header>
+        <h1>Технический осмотр зон застоя</h1>
+        <p>Откройте три зоны и сравните снимки.</p>
+    </header>
+    <div class="progress-bar">
+        <p id="progress" role="status"></p>
+        <div class="review-actions" hidden>
+            <button type="button" id="continue">Продолжить осмотр</button>
+            <button type="button" id="restart">Начать заново</button>
+        </div>
+    </div>
+    <div class="zones">
+        <button type="button" class="zone" data-id="dust" aria-pressed="false"
+                aria-labelledby="dust-name" aria-describedby="dust-before">
+            <span class="name" id="dust-name">Скопления пыли</span>
+            <span class="media" aria-hidden="true">
+                <img class="before" src="assets/dust.jpg" alt="">
+                <img class="after" src="assets/dust-open.jpg" alt="">
+            </span>
+            <span class="body">
+                <span class="status">
+                    <span class="before">До очистки</span>
+                    <span class="after">После очистки</span>
+                </span>
+                <span class="description">
+                    <span class="before" id="dust-before">Сухая корка пыли на поверхности оборудования.</span>
+                    <span class="after" id="dust-after">После очистки видны очаги коррозии и темные углубления.</span>
+                </span>
+                <span class="action" aria-hidden="true">
+                    <span class="before">После очистки</span>
+                    <span class="after">Исходный вид</span>
+                </span>
+            </span>
+        </button>
+        <button type="button" class="zone" data-id="sludge" aria-pressed="false"
+                aria-labelledby="sludge-name" aria-describedby="sludge-before">
+            <span class="name" id="sludge-name">Шлам и отложения</span>
+            <span class="media" aria-hidden="true">
+                <img class="before" src="assets/sludge.png" alt="">
+                <img class="after" src="assets/sludge-open.png" alt="">
+            </span>
+            <span class="body">
+                <span class="status">
+                    <span class="before">До очистки</span>
+                    <span class="after">После очистки</span>
+                </span>
+                <span class="description">
+                    <span class="before" id="sludge-before">Слои производственного шлама и отложений.</span>
+                    <span class="after" id="sludge-after">После удаления шлама видна неровная корродированная стенка трубы.</span>
+                </span>
+                <span class="action" aria-hidden="true">
+                    <span class="before">После очистки</span>
+                    <span class="after">Исходный вид</span>
+                </span>
+            </span>
+        </button>
+        <button type="button" class="zone" data-id="moisture" aria-pressed="false"
+                aria-labelledby="moisture-name" aria-describedby="moisture-before">
+            <span class="name" id="moisture-name">Конденсат и следы протечек</span>
+            <span class="media" aria-hidden="true">
+                <img class="before" src="assets/moisture.jpg" alt="">
+                <img class="after" src="assets/moisture-open.jpeg" alt="">
+            </span>
+            <span class="body">
+                <span class="status">
+                    <span class="before">Следы влаги</span>
+                    <span class="after">При ближайшем осмотре</span>
+                </span>
+                <span class="description">
+                    <span class="before" id="moisture-before">Следы влаги и технологических жидкостей.</span>
+                    <span class="after" id="moisture-after">На фото видны коррозия и сквозные отверстия. Длительное увлажнение может ускорить наружную коррозию.</span>
+                </span>
+                <span class="action" aria-hidden="true">
+                    <span class="before">Рассмотреть участок</span>
+                    <span class="after">Исходный вид</span>
+                </span>
+            </span>
+        </button>
+    </div>
+</main>
+<script>
+    (() => {
+        const main = document.querySelector('main');
+        const cards = [...main.querySelectorAll('.zone')];
+        const progress = document.querySelector('#progress');
+        const actions = document.querySelector('.review-actions');
+        const storageKey = 'ohrana-stagnation-inspection-v1';
+        const known = cards.map(card => card.dataset.id);
+        const seen = new Set();
+        const revealed = new Set();
+        let resizeRequest;
+
+        try {
+            const saved = JSON.parse(localStorage.getItem(storageKey));
+            for (const id of known) {
+                if (Array.isArray(saved?.seen) && saved.seen.includes(id)) {
+                    seen.add(id);
+                    if (Array.isArray(saved.revealed) && saved.revealed.includes(id)) revealed.add(id);
+                }
+            }
+        } catch { /* Continue without persistent storage. */ }
+
+        function save() {
+            try { localStorage.setItem(storageKey, JSON.stringify({ seen:[...seen], revealed:[...revealed] })); }
+            catch { /* Keep progress in this page. */ }
+        }
+
+        function resize() {
+            if (resizeRequest !== undefined) return;
+            resizeRequest = requestAnimationFrame(() => {
+                resizeRequest = undefined;
+                window.parentIFrame?.size?.(Math.ceil(main.getBoundingClientRect().height));
+            });
+        }
+
+        function render() {
+            for (const card of cards) {
+                const id = card.dataset.id;
+                const open = revealed.has(id);
+                card.toggleAttribute('data-seen', seen.has(id));
+                card.setAttribute('aria-pressed', String(open));
+                card.setAttribute('aria-describedby', id + (open ? '-after' : '-before'));
+            }
+            progress.textContent = `Осмотрено зон: ${seen.size} из ${cards.length}`;
+            actions.hidden = seen.size !== cards.length;
+            resize();
+        }
+
+        window.iFrameResizer = { heightCalculationMethod: 'taggedElement', onReady: resize };
+        for (const card of cards) {
+            card.addEventListener('click', () => {
+                const id = card.dataset.id;
+                if (revealed.has(id)) revealed.delete(id);
+                else {
+                    revealed.add(id);
+                    seen.add(id);
+                }
+                save();
+                render();
+            });
+        }
+        document.querySelector('#continue').addEventListener('click', () => {
+            revealed.add(known[0]);
+            save();
+            render();
+            cards[0].focus({ preventScroll:true });
+        });
+        document.querySelector('#restart').addEventListener('click', () => {
+            seen.clear();
+            revealed.clear();
+            save();
+            render();
+            cards[0].focus({ preventScroll:true });
+        });
+        if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(main);
+        render();
+    })();
+</script>
+<script src="assets/iframeResizer.contentWindow.min.js"></script>
+</body>
+</html>

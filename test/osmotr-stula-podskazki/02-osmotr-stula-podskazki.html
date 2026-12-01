@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Осмотр стула от общего к частному</title>
+    <style>
+        :root { color-scheme:light; --ink:#152d42; --blue:#075f9b; --navy:#1e4b6e; --sky:#f0f6fe; --line:#bbd4e8; }
+        * { box-sizing:border-box; }
+        [hidden] { display:none !important; }
+        body { margin:0; color:var(--ink); background:white; font:1rem/1.35 system-ui,sans-serif; }
+        main { max-width:744px; margin:auto; padding:12px; }
+        h1,h2,p { margin:0; }
+        h1 { margin-bottom:10px; font-size:clamp(1.25rem,4vw,1.6rem); line-height:1.2; }
+        h1:focus,h2:focus { outline:none; }
+        button { font:inherit; font-weight:650; color:white; background:var(--blue); border:1px solid var(--blue); border-radius:9px; min-height:40px; padding:6px 12px; cursor:pointer; }
+        button:hover { background:#064875; }
+        button.quiet-btn { border-color:var(--line); background:white; color:#174f78; }
+        button.quiet-btn:hover { background:#e8f3fd; }
+        :focus-visible { outline:3px solid #17669d; outline-offset:2px; }
+
+        .scene { position:relative; isolation:isolate; }
+        .scene img { display:block; width:100%; height:auto; border-radius:16px; }
+        .home-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }
+        .home-actions:not(:has(button:not([hidden]))) { display:none; }
+        .home-actions button { padding:5px 9px; font-size:clamp(.81rem,2.7vw,.95rem); }
+        .marker {
+            --pin-color:#0875b0;
+            position:absolute; top:var(--y); left:var(--x); width:44px; height:44px; padding:0;
+            transform:translate(-50%,-50%); display:grid; place-items:center;
+            border:0; border-radius:50%; background:transparent; font-weight:800;
+        }
+        .marker:hover { background:transparent; }
+        .marker::before,.marker::after,.wave {
+            position:absolute; inset:0; width:22px; height:22px; margin:auto;
+            border-radius:50%; pointer-events:none;
+        }
+        .marker::before { content:""; background:var(--pin-color); border:1px solid #ffffffbe; }
+        .marker::after,.wave { content:""; border:1px solid var(--pin-color); animation:marker-wave 2.8s ease-out infinite; }
+        .wave { animation-delay:-1.4s; }
+        @keyframes marker-wave {
+            from { transform:scale(.85); opacity:.72; }
+            to { transform:scale(2.1); opacity:0; }
+        }
+        .marker[data-active]::before { box-shadow:0 0 0 2px white; }
+        .marker[data-active]::after,.marker[data-active] .wave,.marker[data-seen]::after,.marker[data-seen] .wave,.marker[data-done]::after,.marker[data-done] .wave { visibility:hidden; }
+        .marker[data-done] { --pin-color:#20814c; }
+        .mark { position:relative; }
+        .point-hint {
+            position:absolute; z-index:2; left:var(--hint-left,0); top:var(--hint-top,0);
+            width:var(--hint-width,220px); padding:6px 8px; border:1px solid var(--line); border-radius:8px;
+            background:white; box-shadow:0 4px 12px #16344c33; font-size:clamp(.75rem,2.5vw,.87rem);
+            line-height:1.25; overflow-wrap:anywhere; pointer-events:none;
+        }
+        .point-hint strong { display:block; }
+
+        .game-container { max-width:640px; margin:auto; border:1px solid var(--line); border-radius:16px; background:var(--sky); }
+        .game-header { position:relative; padding:8px 48px 8px 12px; border-radius:15px 15px 0 0; background:var(--navy); color:white; }
+        .game-header h2 { font-size:1.1rem; }
+        .game-header p { margin-top:3px; font-size:.84rem; }
+        .narrow-label { display:none; }
+        .close-game { position:absolute; inset:6px 7px auto auto; }
+        .close-game,.review-close { width:36px; min-height:36px; padding:0; font-size:1.2rem; }
+        .two-columns { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:8px; padding:8px; }
+        .stages-col { display:grid; grid-template-rows:repeat(3,1fr); gap:6px; min-width:0; }
+        .pool-stack { display:grid; min-width:0; }
+        .cards-pool { grid-area:1 / 1; display:grid; align-content:start; gap:6px; min-width:0; }
+        .pool-measure { visibility:hidden; pointer-events:none; }
+        .stage-card,.cards-col { min-width:0; background:white; border:1px solid var(--line); border-radius:10px; }
+        .stage-card { position:relative; display:flex; flex-direction:column; }
+        .stage-title small { font-size:.75rem; font-weight:500; }
+        .stage-title { min-height:28px; padding:5px 34px 5px 7px; border-radius:9px 9px 0 0; background:#deedfc; font-size:.81rem; font-weight:700; overflow-wrap:anywhere; }
+        .zone-counter { position:absolute; top:5px; right:6px; color:#285373; font-size:.7rem; }
+        .dropzone { flex:1; display:grid; align-content:start; gap:4px; min-height:27px; padding:4px; }
+        .cards-col { padding:6px; }
+        .cards-title { margin-bottom:5px; padding:0 2px 3px; color:var(--navy); font-size:.81rem; font-weight:700; }
+        .card-item {
+            min-width:0; padding:5px 7px; border:1px solid var(--line); border-left:3px solid #3a86c8;
+            border-radius:7px; background:white; color:#123e5c; font-size:.86rem;
+            line-height:1.25; overflow-wrap:anywhere; cursor:grab; user-select:none;
+        }
+        .dropzone .card-item { padding:3px 5px; font-size:.79rem; line-height:1.17; }
+        .card-item[aria-pressed=true] { outline:2px solid #14689e; outline-offset:-1px; }
+        .card-item[aria-disabled=true] { cursor:default; }
+        .card-item.dragging { opacity:.4; }
+        .dropzone[data-selecting],.cards-col[data-selecting] { outline:1px dashed #2c7ab1; outline-offset:-2px; }
+        .dropzone.drag-over,.cards-col.drag-over { background:#cfe2ff; }
+        .correct-highlight { background:#e8f7ee; border-color:#80b69a; border-left-color:#268354; }
+        .wrong-highlight { background:#fff0f0; border-color:#e39b9b; border-left-color:#c74949; color:#842323; }
+        .wrong-highlight::after { content:"Неверно"; display:inline-block; margin-inline-start:.35em; font-weight:700; }
+        .pool-empty { padding:4px 2px; font-size:.8rem; color:#385970; }
+        .action-bar,.review-actions,.review-heading { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+        .action-bar { justify-content:flex-end; padding:0 8px 8px; }
+        .action-bar button,.review-actions button { font-size:.87rem; }
+        .feedback { margin:0 8px 6px; padding:5px 8px; border-radius:7px; font-size:.83rem; color:#174f78; background:#e0effd; }
+        .feedback[data-kind=status] {
+            position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; padding:0; margin:0;
+        }
+        .feedback[data-kind=error] { color:#842323; background:#fff0f0; border:1px solid #e39b9b; }
+        .feedback[data-kind=success],.attempt-result { color:#155839; background:#e5f7ec; }
+        #review {
+            width:min(465px,calc(100% - 20px)); max-height:calc(100% - 20px); padding:12px;
+            border:1px solid var(--line); border-radius:13px; background:white; color:var(--ink);
+            font-size:.9rem; box-shadow:0 10px 38px #122c4866;
+        }
+        #review::backdrop { background:#142d467d; }
+        #review[data-kind=error] { border-color:#c74949; background:#fff0f0; color:#842323; }
+        #review[data-kind=error] #back-to-task { border-color:#9c2537; background:#9c2537; color:white; }
+        #review[data-kind=error] #back-to-task:hover { background:#7c1c2b; }
+        .review-heading { justify-content:space-between; }
+        .review-heading h2 { font-size:1.16rem; }
+        .attempt-result { margin:7px 0; padding:6px 8px; border-radius:7px; }
+        #review[data-kind=error] .attempt-result { color:inherit; background:none; padding-inline:0; }
+        .review-explanation { display:grid; gap:5px; margin:7px 0; }
+        .review-explanation > div { padding:5px 8px; background:var(--sky); border-radius:7px; }
+        .review-explanation dt { font-weight:700; }
+        .review-explanation dd { margin:1px 0 0; }
+        @media (max-width:480px) {
+            main { padding:8px; }
+            .two-columns { grid-template-columns:1fr; gap:5px; padding:5px; }
+            .stages-col { min-height:var(--complete-pool-height,0px); }
+            .stages-col,.cards-pool { gap:4px; }
+            .pool-stack { position:relative; }
+            .pool-measure { position:absolute; inset:0 0 auto; }
+            .dropzone,.cards-pool { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .pool-empty { grid-column:1 / -1; }
+            .stage-title { padding:4px 23px 4px 5px; }
+            .zone-counter { right:4px; }
+            .cards-col { padding:5px; }
+            .card-item { padding:4px 5px; font-size:.82rem; }
+            .dropzone .card-item { font-size:.76rem; }
+            .game-header p { font-size:.81rem; }
+            .wide-label { display:none; }
+            .narrow-label { display:inline; }
+        }
+        @media (prefers-reduced-motion:reduce) { .marker::after,.wave { display:none; } }
+    </style>
+</head>
+<body>
+<main data-iframe-height>
+<section id="home" aria-labelledby="start-title">
+    <h1 id="start-title" tabindex="-1">Осмотр стула от общего к частному</h1>
+    <div class="scene">
+        <img src="assets/chair-workshop.png" width="1672" height="941" alt="Деревянный стул в мастерской">
+        <button type="button" class="marker" style="--x:55%;--y:8%" data-point="0" aria-label="Общая геометрия"><span class="wave"></span><span class="mark" aria-hidden="true">?</span></button>
+        <button type="button" class="marker" style="--x:31%;--y:55%" data-point="1" aria-label="Узлы соединений"><span class="wave"></span><span class="mark" aria-hidden="true">?</span></button>
+        <button type="button" class="marker" style="--x:65%;--y:72%" data-point="2" aria-label="Мелкие элементы"><span class="wave"></span><span class="mark" aria-hidden="true">?</span></button>
+        <div id="point-hint" class="point-hint" role="tooltip" hidden><strong></strong><span></span></div>
+    </div>
+    <div class="home-actions">
+        <button type="button" id="start" hidden>Начать осмотр</button>
+        <button type="button" class="quiet-btn" id="home-restart" hidden>Начать заново</button>
+    </div>
+</section>
+<div class="game-container" id="game" aria-labelledby="game-title" hidden>
+    <div class="game-header">
+        <h2 id="game-title" tabindex="-1">От общего к частному</h2>
+        <p>Перетащите шесть карточек в зоны<span class="wide-label"> слева</span>. В каждой зоне должно быть по две.</p>
+        <button type="button" class="close-game" id="close-game" aria-label="Вернуться на старт">×</button>
+    </div>
+
+    <div class="two-columns">
+        <!-- ЛЕВАЯ КОЛОНКА: три этапа с зонами дропа -->
+        <div class="stages-col">
+            <!-- 1. Общая геометрия -->
+            <div class="stage-card">
+                <div class="stage-title">
+                    1. Общая геометрия
+                </div>
+                <div id="drop-geometry" class="dropzone" data-stage="geometry" data-max="2"></div>
+            </div>
+            <!-- 2. Узлы соединений -->
+            <div class="stage-card">
+                <div class="stage-title">
+                    2. Узлы соединений
+                </div>
+                <div id="drop-joints" class="dropzone" data-stage="joints" data-max="2"></div>
+            </div>
+            <!-- 3. Мелкие элементы -->
+            <div class="stage-card">
+                <div class="stage-title">
+                    3. Мелкие элементы
+                </div>
+                <div id="drop-details" class="dropzone" data-stage="details" data-max="2"></div>
+            </div>
+        </div>
+
+        <!-- ПРАВАЯ КОЛОНКА: все карточки с примерами -->
+        <div class="cards-col">
+            <div class="cards-title">Карточки для осмотра</div>
+            <div class="pool-stack">
+                <div class="cards-pool pool-measure" aria-hidden="true"></div>
+                <div id="cards-pool-container" class="cards-pool"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="feedbackMsg" class="feedback" role="status"></div>
+    <div class="action-bar">
+        <button type="button" id="checkBtn" class="check-btn">Проверить</button>
+    </div>
+</div>
+<dialog id="review" aria-labelledby="review-title">
+    <div class="review-heading">
+        <h2 id="review-title" tabindex="-1">Разбор решения</h2>
+        <button type="button" id="close-review" class="review-close" aria-label="Закрыть разбор">×</button>
+    </div>
+    <p id="attempt-result" class="attempt-result"></p>
+    <dl class="review-explanation">
+        <div>
+            <dt>Общая геометрия</dt>
+            <dd>Перекос, наклон и раскачивание оценивают по стулу целиком. Эти признаки подсказывают, где искать причину потери устойчивости.</dd>
+        </div>
+        <div>
+            <dt>Узлы соединений</dt>
+            <dd>Расшатанные шипы и трещины ищут в местах стыков. Оба признака указывают, что соединение может ослабнуть под нагрузкой.</dd>
+        </div>
+        <div>
+            <dt>Мелкие элементы</dt>
+            <dd>Резьбу проверяют у отдельного винта, а сколы и вздутия ищут на лаке. Винт на подлокотнике относится к другому примеру стула.</dd>
+        </div>
+    </dl>
+    <div class="review-actions">
+        <button type="button" id="back-to-task" class="quiet-btn">К заданию</button>
+        <button type="button" id="finish">Завершить осмотр</button>
+    </div>
+</dialog>
+</main>
+<script>
+(() => {
+    'use strict';
+
+    const cards = [
+            { id: "geo1", text: "Не перекошена ли спинка относительно сиденья? Не шатается ли стул в целом?", correctStage: "geometry" },
+            { id: "geo2", text: "Нет ли заметного наклона стула на одну сторону (проседание)?", correctStage: "geometry" },
+            { id: "joint1", text: "Не расшатались ли шипы в местах крепления ножек к сиденью?", correctStage: "joints" },
+            { id: "joint2", text: "Нет ли продольной трещины в основании спинки (где соединяется с каркасом)?", correctStage: "joints" },
+            { id: "det1", text: "Не треснула ли резьба у декоративного винта на подлокотнике?", correctStage: "details" },
+            { id: "det2", text: "Нет ли сколов или вздутий лака на ножках?", correctStage: "details" }
+        ];
+    const points = [
+        { title: 'Общая геометрия', hint: 'Оцените положение и устойчивость стула целиком.' },
+        { title: 'Узлы соединений', hint: 'Осмотрите, как ножки и спинка соединены с каркасом.' },
+        { title: 'Мелкие элементы', hint: 'Проверьте отдельные крепления и покрытие.' },
+    ];
+    const withHints = true;
+    const storageKey = withHints ? 'ohrana-chair-feedback-v1' : 'ohrana-chair-drag-v1';
+    const home = document.querySelector('#home');
+    const game = document.querySelector('#game');
+    const scene = document.querySelector('.scene');
+    const start = document.querySelector('#start');
+    const homeTitle = document.querySelector('#start-title');
+    const tooltip = document.querySelector('#point-hint');
+    const markers = [...scene.querySelectorAll('.marker')];
+    const pool = document.querySelector('#cards-pool-container');
+    const poolTarget = pool.closest('.cards-col');
+    const poolMeasure = document.querySelector('.pool-measure');
+    const zones = [...game.querySelectorAll('.dropzone')];
+    const destinations = [...zones, poolTarget];
+    const feedback = document.querySelector('#feedbackMsg');
+    const check = document.querySelector('#checkBtn');
+    const restart = document.querySelector('#home-restart');
+    const review = document.querySelector('#review');
+    const reviewTitle = document.querySelector('#review-title');
+    const reviewMessage = document.querySelector('#attempt-result');
+    const explanation = review.querySelector('.review-explanation');
+    const finish = document.querySelector('#finish');
+    const backToTask = document.querySelector('#back-to-task');
+    const hints = {
+        'geometry:joints': 'Начните с осмотра стула целиком. С расстояния оцените его положение и общую устойчивость. Затем подойдите ближе и проверьте, как детали соединены между собой.',
+        'details:geometry': 'Идите от общего к частному. Сначала оцените положение и устойчивость всего стула. Отдельные детали и покрытие рассматривайте в конце осмотра.',
+        'details:joints': 'Сначала проверьте места соединений. На этом этапе важно, как детали держатся вместе. Состояние отдельных винтов и покрытия оценивайте на последнем этапе.',
+    };
+    const successFeedback = 'Верно. Все шесть карточек распределены по этапам.';
+    const cardsById = new Map(cards.map(card => [card.id, card]));
+    const cardNodes = new Map();
+    let activeMarker;
+    let selectedId;
+    let dragId;
+    let pendingResize = 0;
+    let state = readProgress();
+
+    function emptyGame() {
+        const order = cards.map(card => card.id);
+        for (let i = order.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [order[i], order[j]] = [order[j], order[i]];
+        }
+        return { order, groups: { geometry: [], joints: [], details: [] }, solved: false, attempts: 0, retry: false };
+    }
+
+    function readProgress() {
+        const fallback = { ...emptyGame(), seen: [] };
+        try {
+            const saved = JSON.parse(localStorage.getItem(storageKey));
+            const seen = saved?.seen ?? (withHints ? [] : JSON.parse(localStorage.getItem('ohrana-lesson-02-v1:chair'))?.viewed);
+            if (Array.isArray(seen)) fallback.seen = points.map((_, i) => i).filter(i => seen.includes(i));
+            if (!saved || !Array.isArray(saved.order) || new Set(saved.order).size !== cards.length ||
+                saved.order.length !== cards.length || !saved.order.every(id => cardsById.has(id))) return fallback;
+            const groups = Object.keys(fallback.groups).map(stage => saved.groups?.[stage]);
+            if (!groups.every(group => Array.isArray(group) && group.length <= 2)) return fallback;
+            const placed = groups.flat();
+            if (!placed.every(id => cardsById.has(id)) || new Set(placed).size !== placed.length) return fallback;
+            const groupsByStage = Object.fromEntries(Object.keys(fallback.groups).map((stage, i) => [stage, groups[i]]));
+            const attempts = Number.isInteger(saved.attempts) && saved.attempts > 0 ? saved.attempts : 0;
+            const solved = saved.solved === true && placed.length === cards.length &&
+                cards.every(card => groupsByStage[card.correctStage].includes(card.id));
+            const retry = saved.retry === true && !solved && placed.length === cards.length;
+            return { order: saved.order, groups: groupsByStage, solved, attempts, retry, seen: fallback.seen };
+        } catch {
+            return fallback;
+        }
+    }
+
+    function saveProgress() {
+        try {
+            localStorage.setItem(storageKey, JSON.stringify(state));
+        } catch {
+            // Keep the exercise available when browser storage is blocked.
+        }
+    }
+
+    function resizeFrame() {
+        if (pendingResize) return;
+        pendingResize = requestAnimationFrame(() => {
+            pendingResize = 0;
+            if (!game.hidden) {
+                const completeHeight = poolMeasure.getBoundingClientRect().height +
+                    poolTarget.getBoundingClientRect().height - pool.getBoundingClientRect().height;
+                game.style.setProperty('--complete-pool-height', Math.ceil(completeHeight) + 'px');
+            }
+            window.parentIFrame?.size?.(Math.ceil(document.querySelector('main').getBoundingClientRect().height));
+        });
+    }
+
+    function updateMarkers() {
+        markers.forEach((marker, i) => {
+            const viewed = state.seen.includes(i);
+            marker.toggleAttribute('data-done', state.solved);
+            marker.toggleAttribute('data-seen', viewed);
+            marker.querySelector('.mark').textContent = state.solved || viewed ? '✓' : '?';
+            const status = state.solved ? ', задание выполнено' : viewed ? ', точка просмотрена' : '';
+            marker.setAttribute('aria-label', points[i].title + status);
+        });
+        const started = state.solved || Object.values(state.groups).some(ids => ids.length);
+        start.textContent = started ? 'Продолжить осмотр' : 'Начать осмотр';
+        start.hidden = !state.solved && state.seen.length < points.length;
+        restart.hidden = !state.solved;
+        resizeFrame();
+    }
+
+    function positionHint() {
+        if (!activeMarker || home.hidden) return;
+        const sceneBox = scene.getBoundingClientRect();
+        const markerBox = activeMarker.getBoundingClientRect();
+        const inset = 6;
+        const leftSpace = markerBox.left - sceneBox.left - 2 * inset;
+        const rightSpace = sceneBox.right - markerBox.right - 2 * inset;
+        const width = Math.min(220, Math.max(leftSpace, rightSpace));
+        const left = rightSpace >= leftSpace ?
+            markerBox.right - sceneBox.left + inset : markerBox.left - sceneBox.left - inset - width;
+        tooltip.style.setProperty('--hint-left', left + 'px');
+        tooltip.style.setProperty('--hint-width', width + 'px');
+        const center = markerBox.top + markerBox.height / 2 - sceneBox.top;
+        const maxTop = Math.max(4, sceneBox.height - tooltip.offsetHeight - 4);
+        const top = Math.min(maxTop, Math.max(4, center - tooltip.offsetHeight / 2));
+        tooltip.style.setProperty('--hint-top', top + 'px');
+    }
+
+    function hideHint() {
+        activeMarker?.removeAttribute('data-active');
+        activeMarker?.removeAttribute('aria-describedby');
+        activeMarker = undefined;
+        tooltip.hidden = true;
+    }
+
+    function revealHint(marker) {
+        hideHint();
+        const pointId = Number(marker.dataset.point);
+        const point = points[pointId];
+        activeMarker = marker;
+        tooltip.querySelector('strong').textContent = point.title;
+        tooltip.querySelector('span').textContent = point.hint;
+        tooltip.hidden = false;
+        marker.dataset.active = 'true';
+        marker.setAttribute('aria-describedby', 'point-hint');
+        positionHint();
+        if (!state.seen.includes(pointId)) {
+            state.seen.push(pointId);
+            updateMarkers();
+            saveProgress();
+        }
+    }
+
+    markers.forEach(marker => {
+        marker.addEventListener('pointerenter', event => {
+            if (event.pointerType !== 'touch') revealHint(marker);
+        });
+        marker.addEventListener('focus', () => revealHint(marker));
+        marker.addEventListener('click', () => revealHint(marker));
+        marker.addEventListener('pointerleave', () => {
+            if (activeMarker === marker && !marker.matches(':focus-visible')) hideHint();
+        });
+        marker.addEventListener('blur', () => {
+            if (activeMarker === marker) hideHint();
+        });
+        marker.addEventListener('keydown', event => {
+            if (event.key === 'Escape') hideHint();
+        });
+    });
+
+    poolTarget.dataset.stage = 'pool';
+    poolTarget.setAttribute('aria-label', 'Карточки примеров');
+    poolTarget.tabIndex = 0;
+    zones.forEach(zone => {
+        zone.tabIndex = 0;
+        zone.setAttribute('aria-label', zone.previousElementSibling.textContent.trim());
+    });
+
+    function report(message = '', kind = '') {
+        feedback.textContent = message;
+        feedback.dataset.kind = kind;
+        feedback.hidden = !message;
+        resizeFrame();
+    }
+
+    function selectCard(id) {
+        selectedId = id;
+        cardNodes.forEach((node, key) => node.setAttribute('aria-pressed', String(key === id)));
+        destinations.forEach(zone => zone.toggleAttribute('data-selecting', Boolean(id)));
+    }
+
+    function clearDrag() {
+        cardNodes.get(dragId)?.classList.remove('dragging');
+        dragId = undefined;
+        destinations.forEach(zone => zone.classList.remove('drag-over'));
+    }
+
+    function cardsLocked() {
+        return state.solved || (withHints && state.retry);
+    }
+
+    function makeCard(card) {
+        const node = document.createElement('div');
+        node.className = 'card-item';
+        node.dataset.id = card.id;
+        node.draggable = true;
+        node.tabIndex = 0;
+        node.setAttribute('role', 'button');
+        node.setAttribute('aria-pressed', 'false');
+        node.textContent = card.text;
+        function toggleSelection() {
+            if (cardsLocked()) return;
+            selectCard(selectedId === card.id ? undefined : card.id);
+            report(selectedId ? 'Выберите этап для этой карточки.' : '', 'status');
+        }
+        node.addEventListener('click', toggleSelection);
+        node.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                toggleSelection();
+            }
+        });
+        node.addEventListener('dragstart', event => {
+            if (cardsLocked()) {
+                event.preventDefault();
+                return;
+            }
+            clearDrag();
+            selectCard(undefined);
+            dragId = card.id;
+            event.dataTransfer.setData('text/plain', card.id);
+            event.dataTransfer.effectAllowed = 'move';
+            node.classList.add('dragging');
+        });
+        node.addEventListener('dragend', clearDrag);
+        return node;
+    }
+
+    cards.forEach(card => cardNodes.set(card.id, makeCard(card)));
+    // Keep both columns as tall as the complete card pool when cards move.
+    for (const card of cards) {
+        const sample = document.createElement('div');
+        sample.className = 'card-item';
+        sample.textContent = card.text;
+        poolMeasure.append(sample);
+    }
+    const emptyPool = document.createElement('p');
+    emptyPool.className = 'pool-empty';
+    emptyPool.textContent = 'Все карточки размещены.';
+    const counters = zones.map(() => {
+        const node = document.createElement('span');
+        node.className = 'zone-counter';
+        return node;
+    });
+
+    function render() {
+        const placed = new Set(Object.values(state.groups).flat());
+        zones.forEach((zone, i) => {
+            const ids = state.groups[zone.dataset.stage];
+            counters[i].textContent = ids.length + '/' + zone.dataset.max;
+            zone.replaceChildren(...ids.map(id => cardNodes.get(id)), counters[i]);
+        });
+        const available = state.order.filter(id => !placed.has(id));
+        pool.replaceChildren(...(available.length ? available.map(id => cardNodes.get(id)) : [emptyPool]));
+        const locked = cardsLocked();
+        cardNodes.forEach((node, id) => {
+            const correct = state.groups[cardsById.get(id).correctStage].includes(id);
+            node.classList.toggle('correct-highlight', state.solved || (!withHints && state.retry && correct));
+            node.classList.toggle('wrong-highlight', !withHints && state.retry && !correct);
+            node.draggable = !locked;
+            node.tabIndex = locked ? -1 : 0;
+            node.setAttribute('aria-disabled', String(locked));
+        });
+        destinations.forEach(zone => { zone.tabIndex = locked ? -1 : 0; });
+        check.textContent = state.solved ? 'Открыть разбор' : withHints && state.retry ? 'Попробовать еще раз' : 'Проверить';
+        resizeFrame();
+    }
+
+    function moveCard(id, destination, focusCard = false) {
+        if (cardsLocked() || !cardsById.has(id)) return;
+        const stage = destination.dataset.stage;
+        const group = state.groups[stage];
+        const fromStage = Object.keys(state.groups).find(key => state.groups[key].includes(id)) || 'pool';
+        if (stage === fromStage) return;
+        if (group?.length >= Number(destination.dataset.max)) {
+            report('В этой зоне уже две карточки. Переместите одну из них, чтобы освободить место.');
+            return;
+        }
+        if (fromStage !== 'pool') state.groups[fromStage] = state.groups[fromStage].filter(card => card !== id);
+        if (group) group.push(id);
+        state.retry = false;
+        selectCard(undefined);
+        saveProgress();
+        render();
+        report(stage === 'pool' ? 'Карточка возвращена в список.' :
+            'Карточка перемещена в этап «' + points[zones.indexOf(destination)].title + '».', 'status');
+        if (focusCard) cardNodes.get(id).focus({ preventScroll: true });
+    }
+
+    destinations.forEach(zone => {
+        zone.addEventListener('dragover', event => {
+            if (!dragId) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            zone.classList.add('drag-over');
+        });
+        zone.addEventListener('dragleave', event => {
+            if (!zone.contains(event.relatedTarget)) zone.classList.remove('drag-over');
+        });
+        zone.addEventListener('drop', event => {
+            event.preventDefault();
+            const id = dragId;
+            clearDrag();
+            moveCard(id, zone);
+        });
+        zone.addEventListener('click', event => {
+            if (selectedId && !event.target.closest('.card-item')) moveCard(selectedId, zone, true);
+        });
+        zone.addEventListener('keydown', event => {
+            if (event.target === zone && selectedId && ['Enter', ' '].includes(event.key)) {
+                event.preventDefault();
+                moveCard(selectedId, zone, true);
+            }
+        });
+    });
+
+    function getHint() {
+        const mismatch = cards.find(card => !state.groups[card.correctStage].includes(card.id));
+        if (!mismatch) return '';
+        const placedIn = Object.keys(state.groups).find(stage => state.groups[stage].includes(mismatch.id));
+        return hints[[placedIn, mismatch.correctStage].sort().join(':')];
+    }
+
+    function openReview(error = '') {
+        if (review.open) return;
+        const wrong = Boolean(error);
+        const result = state.attempts === 1 ? 'Все шесть карточек распределены с первой попытки.' : 'Все шесть карточек распределены верно.';
+        review.dataset.kind = wrong ? 'error' : 'success';
+        reviewTitle.textContent = wrong ? 'Неверно' : 'Разбор решения';
+        reviewMessage.textContent = wrong ? error : result;
+        explanation.hidden = wrong;
+        finish.hidden = wrong;
+        backToTask.textContent = wrong && withHints ? 'Попробовать еще раз' : 'К заданию';
+        review.showModal();
+        reviewTitle.focus({ preventScroll:true });
+    }
+
+    function retry() {
+        state.retry = false;
+        saveProgress();
+        render();
+        report();
+    }
+
+    check.addEventListener('click', () => {
+        if (state.solved) {
+            openReview();
+            return;
+        }
+        if (state.retry && withHints) {
+            retry();
+            zones[0].querySelector('.card-item')?.focus({ preventScroll: true });
+            return;
+        }
+        const remaining = cards.length - Object.values(state.groups).flat().length;
+        if (remaining) {
+            report(remaining === 1 ? 'Разместите оставшуюся карточку.' : `Осталось разместить карточек: ${remaining}.`);
+            return;
+        }
+        const hint = getHint();
+        state.attempts++;
+        state.solved = !hint;
+        state.retry = Boolean(hint);
+        clearDrag();
+        selectCard(undefined);
+        saveProgress();
+        render();
+        if (hint) {
+            report('Неверно.', 'error');
+            openReview(hint);
+            return;
+        }
+        report(successFeedback, 'success');
+        openReview();
+    });
+
+    restart.addEventListener('click', () => {
+        hideHint();
+        clearDrag();
+        selectCard(undefined);
+        state = { ...emptyGame(), seen: [] };
+        saveProgress();
+        updateMarkers();
+        render();
+        report();
+        homeTitle.focus({ preventScroll:true });
+    });
+
+    function returnHome() {
+        if (review.open) review.close();
+        clearDrag();
+        selectCard(undefined);
+        game.hidden = true;
+        home.hidden = false;
+        updateMarkers();
+        start.focus({ preventScroll: true });
+        resizeFrame();
+    }
+
+    document.querySelector('#close-review').addEventListener('click', () => review.close());
+    backToTask.addEventListener('click', () => {
+        if (withHints && state.retry) retry();
+        review.close();
+    });
+    finish.addEventListener('click', returnHome);
+    review.addEventListener('close', () => {
+        if (!game.hidden) check.focus({ preventScroll: true });
+    });
+
+    start.addEventListener('click', () => {
+        if (start.hidden) return;
+        hideHint();
+        home.hidden = true;
+        game.hidden = false;
+        document.querySelector('#game-title').focus({ preventScroll: true });
+        resizeFrame();
+    });
+    document.querySelector('#close-game').addEventListener('click', returnHome);
+    game.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && selectedId) {
+            selectCard(undefined);
+            report();
+        }
+    });
+
+    updateMarkers();
+    render();
+    if (state.solved) report(successFeedback, 'success');
+    if (state.retry) report('Неверно.', 'error');
+    if (!state.solved && !state.retry) report();
+    window.iFrameResizer = { heightCalculationMethod: 'taggedElement', onReady: resizeFrame };
+    window.addEventListener('resize', positionHint);
+    document.querySelector('main').addEventListener('load', resizeFrame, true);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(resizeFrame).observe(document.querySelector('main'));
+})();
+</script>
+<script src="assets/iframeResizer.contentWindow.min.js"></script>
+</body>
+</html>
