@@ -76,6 +76,10 @@
 
     .panel { display:grid; gap:12px; border:1px solid var(--line); border-radius:16px; background:white; padding:clamp(11px,2.8vw,20px); box-shadow:0 4px 14px #152d420d; }
     #inspection-complete { background:#f1f9f4; border-color:#b7d9c4; }
+    #home-restart { justify-self:start; }
+    .review-title { margin:0; color:var(--navy); font-size:1rem; }
+    .review-points { display:grid; gap:8px; margin:0; padding-inline-start:1.35em; }
+    .review-points li::marker { color:var(--blue); }
     .top,.actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
     .top { justify-content:space-between; }
     .top small { color:var(--muted); font-weight:700; }
@@ -87,7 +91,7 @@
     .option[data-wrong],.target[data-wrong],.tool[data-wrong] { border-color:#c74949; background:#fff0f0; color:#842323; }
     .option[data-wrong]::after,.target[data-wrong]::after { content:"Неверно"; display:block; margin-top:4px; font-weight:700; }
     .option[data-done],.target[data-done] { border-color:#7dbc97; background:#e6f6ed; color:#145c3c; }
-    .tool-list { gap:8px; }
+    .tool-list { gap:7px; }
     .tool {
         display:grid; align-content:start; justify-items:center; gap:5px; width:100%; padding:6px;
         border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--navy); font-weight:650;
@@ -117,6 +121,7 @@
     .note { border-radius:8px; padding:9px 10px; }
     .note[data-kind=error] { background:#fff0f0; color:#842323; border:1px solid #e39b9b; }
     .note[data-kind=success] { background:#e5f7ec; color:#155839; }
+    .note.tool-review { padding-inline-start:27px; }
     @media (max-width:480px) {
         main { padding:8px; }
         .tool { padding:5px 2px; font-size:.75rem; }
@@ -150,14 +155,25 @@
         <p id="inspection-status" class="inspection-note" role="status"></p>
         <article class="panel" id="inspection-complete" aria-labelledby="inspection-title" hidden>
             <h2 id="inspection-title" tabindex="-1">Да вы зоркий глаз — ни один дефект не спрятался!</h2>
-            <p id="inspection-next">Подберите приборы, чтобы проверить толщину стенки рядом с очагом коррозии, осмотреть отвод изнутри и измерить твердость металла у поврежденной обшивки.</p>
+            <p>Осмотр показал внешние дефекты. Теперь подберите приборы, чтобы измерить толщину стенки и твердость металла, а также осмотреть отвод изнутри.</p>
             <div class="actions">
                 <button type="button" class="primary" id="open-tools">Подобрать приборы контроля</button>
-                <button type="button" class="secondary" id="home-restart" hidden>Начать заново</button>
             </div>
         </article>
+        <button type="button" class="secondary" id="home-restart" hidden>Провести осмотр заново</button>
     </section>
     <section id="work" aria-label="Задания" hidden></section>
+    <section class="panel" id="final-review" aria-labelledby="final-title" hidden>
+        <h2 id="final-title" tabindex="-1">Осмотр узла завершен</h2>
+        <p>Вы прошли все этапы диагностики участка трубопровода под давлением, от выявления внешних дефектов до оценки скрытого износа металла. На реальном производстве такой пошаговый контроль помогает вовремя остановить неисправную линию и запланировать ремонт до возникновения аварии.</p>
+        <h3 class="review-title">Три главных вывода тренажера</h3>
+        <ul class="review-points">
+            <li><strong>Визуальный осмотр фиксирует внешние нарушения.</strong> Вы нашли все 6 дефектов на узле, от разбитого стекла манометра до следов подтекания под штуцером и повреждения защитной обшивки.</li>
+            <li><strong>Приборы выявляют скрытый износ.</strong> Ультразвуковой толщиномер измеряет остаточную толщину стенки. Эндоскоп помогает осмотреть отвод изнутри, а твердомер измеряет твердость металла на доступной поверхности.</li>
+            <li><strong>Решение принимают по расчетному порогу.</strong> По условию задачи при паспортных 10 мм и допустимом утонении 20% стенка должна оставаться толщиной не менее 8 мм. Замер показал 7,5 мм, то есть стенка утонела на 25%. Участок нужно вывести в ремонт.</li>
+        </ul>
+        <div class="actions"><button type="button" class="primary" id="review-home">На главный экран</button></div>
+    </section>
     <dialog id="window" aria-labelledby="window-title"></dialog>
 </main>
 <script>
@@ -176,13 +192,13 @@
     const tools = [
         { id:'meter', label:'Толщиномер', src:'thickness-meter.jpeg',
             task:'Измерить толщину стенки отвода рядом с очагом коррозии.',
-            hint:'Нужно получить остаточную толщину стенки в миллиметрах.' },
+            review:'Показывает остаточную толщину стенки в миллиметрах. По замеру можно оценить, насколько стенка утонела в проверенной точке.' },
         { id:'scope', label:'Эндоскоп', src:'endoscope.jpeg',
             task:'Осмотреть отвод изнутри рядом с местом подтекания.',
-            hint:'Нужно получить изображение внутренней поверхности.' },
+            review:'Камера передает изображение внутренней поверхности отвода. Так можно увидеть отложения и повреждения изнутри.' },
         { id:'hardness', label:'Твердомер', src:'hardness-tester.jpeg',
             task:'Измерить твердость металла под поврежденной обшивкой.',
-            hint:'Нужно определить твердость металла на открытой поверхности.' },
+            review:'Измеряет твердость металла в точке контакта. Для измерения нужен доступ к поверхности металла под обшивкой.' },
     ];
     const decision = {
         title:'Как поступить с отводом?',
@@ -211,11 +227,11 @@
     const inspectionStatus = document.querySelector('#inspection-status');
     const completion = document.querySelector('#inspection-complete');
     const completionTitle = document.querySelector('#inspection-title');
-    const nextTask = document.querySelector('#inspection-next');
     const openTools = document.querySelector('#open-tools');
     const homeRestart = document.querySelector('#home-restart');
-    const searchSuccess = completionTitle.textContent;
     const work = document.querySelector('#work');
+    const finalReview = document.querySelector('#final-review');
+    const finalTitle = document.querySelector('#final-title');
     const dialog = document.querySelector('#window');
     const storageKey = 'ohrana-diagnostics-v3';
     let state = load();
@@ -242,11 +258,9 @@
     }
 
     function freshState() {
-        const order = tools.map(tool => tool.id);
-        for (let i = order.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [order[i], order[j]] = [order[j], order[i]];
-        }
+        const ids = tools.map(tool => tool.id);
+        const shift = 1 + Math.floor(Math.random() * (ids.length - 1));
+        const order = ids.slice(shift).concat(ids.slice(0, shift));
         return { found:[], matched:[], order, resolved:false };
     }
 
@@ -255,13 +269,14 @@
         try {
             const saved = JSON.parse(localStorage.getItem(storageKey));
             if (!Array.isArray(saved?.found) || !Array.isArray(saved.matched)) return fresh;
+            if (Array.isArray(saved.order) && saved.order.length === tools.length &&
+                tools.every((tool, i) => saved.order.includes(tool.id) && saved.order[i] !== tool.id)) {
+                fresh.order = saved.order;
+            }
             fresh.found = defects.filter(defect => saved.found.includes(defect.id)).map(defect => defect.id);
             if (fresh.found.length < defects.length) return fresh;
             fresh.matched = tools.filter(tool => saved.matched.includes(tool.id)).map(tool => tool.id);
             fresh.resolved = fresh.matched.length === tools.length && saved.resolved === true;
-            if (Array.isArray(saved.order) && saved.order.length === tools.length && fresh.order.every(id => saved.order.includes(id))) {
-                fresh.order = saved.order;
-            }
         } catch { /* Progress is available for the current page if storage is blocked. */ }
         return fresh;
     }
@@ -329,10 +344,7 @@
         }
         foundRegions.replaceChildren(...visibleRegions);
         foundCount.textContent = `Найдено дефектов: ${state.found.length} из ${defects.length}`;
-        completion.hidden = state.found.length !== defects.length;
-        completionTitle.textContent = state.resolved ? 'Осмотр завершен' : searchSuccess;
-        nextTask.hidden = state.resolved;
-        openTools.textContent = state.resolved ? 'Продолжить осмотр' : 'Подобрать приборы контроля';
+        completion.hidden = state.resolved || state.found.length !== defects.length;
         homeRestart.hidden = !state.resolved;
         resize();
     }
@@ -349,7 +361,7 @@
         renderInspection();
         if (state.found.length === defects.length) {
             hideLens();
-            focusSection(completion.querySelector('h2'));
+            focusSection(completionTitle);
         }
     }
 
@@ -511,17 +523,23 @@
     function showHome() {
         clearGesture();
         work.hidden = true;
+        finalReview.hidden = true;
         home.hidden = false;
         renderInspection();
-        focusSection(state.resolved ? openTools : map);
+        focusSection(state.resolved ? homeRestart : map);
+    }
+
+    function showFinalReview() {
+        work.hidden = true;
+        finalReview.hidden = false;
+        focusSection(finalTitle);
+        resize();
     }
 
     const toolsContinue = button('К результатам замеров', 'primary', () => showReadings());
-    openTools.addEventListener('click', () => {
-        if (state.resolved) showReadings();
-        else showTools();
-    });
+    openTools.addEventListener('click', showTools);
     homeRestart.addEventListener('click', restart);
+    document.querySelector('#review-home').addEventListener('click', showHome);
 
     function showTools() {
         const toolButtons = tools.map(tool => {
@@ -583,6 +601,10 @@
         for (const item of work.querySelectorAll('[data-wrong]')) item.removeAttribute('data-wrong');
     }
 
+    function toolReview(tool) {
+        return [node('strong', {}, tool.label + '. '), tool.review];
+    }
+
     function matchTool(toolId, targetId) {
         if (!toolId) {
             work.querySelector('#match-status').textContent = 'Сначала выберите прибор.';
@@ -596,16 +618,18 @@
             const card = work.querySelector(`[data-tool="${toolId}"]`);
             card.dataset.wrong = 'true';
             work.querySelector(`[data-target="${targetId}"]`).dataset.wrong = 'true';
-            const feedback = tools.find(tool => tool.id === targetId).hint;
-            openDialog('Неверно', note(feedback,'error'), 'К заданию', card);
+            const tool = tools.find(tool => tool.id === toolId);
+            const feedback = node('p', { class:'note', 'data-kind':'error' }, ...toolReview(tool));
+            openDialog('Неверно', feedback, 'К заданию', card);
             return;
         }
         state.matched.push(toolId);
         save();
         updateMatches();
         if (state.matched.length === tools.length) {
-            openDialog('Приборы подобраны', note('Толщиномер покажет остаточную толщину стенки, эндоскоп поможет осмотреть поверхность изнутри, а твердомер даст значение твердости металла.', 'success'),
-                'К результатам замеров', toolsContinue, showReadings);
+            const review = node('ul', { class:'note review-points tool-review', 'data-kind':'success' },
+                ...tools.map(tool => node('li', {}, ...toolReview(tool))));
+            openDialog('Приборы подобраны', review, 'К результатам замеров', toolsContinue, showReadings);
         } else {
             work.querySelector('[data-tool]:not([disabled])')?.focus({ preventScroll:true });
         }
@@ -667,7 +691,7 @@
             ...decision.readings.map((value,i) => node('div',{ class:'bar-group' },
                 node('div',{ class:'bar-area' }, node('span',{ class:'bar', style:`--height:${value / 12 * 100}%` },value.toFixed(1).replace('.',',') + ' мм')),
                 node('span',{},`Замер ${i+1}`))));
-        const finish = button('Завершить осмотр', 'secondary', showHome);
+        const finish = button('К итогам осмотра', 'secondary', showFinalReview);
         finish.hidden = !state.resolved;
         const choices = node('div', { class:'options' });
         for (const option of decision.options) {
@@ -684,7 +708,7 @@
                 choice.dataset.done = 'true';
                 for (const item of choices.children) item.disabled = true;
                 finish.hidden = false;
-                openDialog('Верно', note(decision.feedback,'success'), 'Завершить осмотр', finish, showHome);
+                openDialog('Верно', note(decision.feedback,'success'), 'К итогам осмотра', finish, showFinalReview);
             }, { 'data-choice':option.id });
             if (state.resolved) {
                 choice.disabled = true;
